@@ -154,7 +154,6 @@ export default function App({
     wheels,
     activeWheel,
     activeWheelOptions,
-    activeLinkageReason,
     session,
     savedSessions,
     pipelineSteps,
@@ -480,7 +479,7 @@ export default function App({
                   onClick={() => setQuickWeightOpen(true)}
                   disabled={pipeRunning}
                   aria-label="快捷微调权重"
-                  title={activeLinkageReason ? `权重（${activeLinkageReason}）` : '权重'}
+                  title="权重"
                 >
                   <SlidersHorizontal size={19} strokeWidth={1.7} />
                 </button>
@@ -717,7 +716,6 @@ export default function App({
             onRestorePreset={ctrl.restoreSinglePreset}
             isPreset={presetMap.has(activeWheel.id)}
             effectiveOptions={activeWheelOptions}
-            linkageReason={activeLinkageReason}
           />
         )}
 

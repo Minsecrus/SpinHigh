@@ -36,7 +36,6 @@ interface QuickWeightSheetProps {
   onRestorePreset?: (wheelId: string) => void;
   isPreset: boolean;
   effectiveOptions?: WheelOption[];
-  linkageReason?: string;
 }
 
 export function QuickWeightSheet({
@@ -51,7 +50,6 @@ export function QuickWeightSheet({
   onRestorePreset,
   isPreset,
   effectiveOptions,
-  linkageReason,
 }: QuickWeightSheetProps) {
   if (!open) return null;
   const displayOpts =
@@ -116,10 +114,6 @@ export function QuickWeightSheet({
             </button>
           </div>
         </div>
-
-        {linkageReason && (
-          <p className="qw-linkage-note">{linkageReason} · 数值为基础权重，百分比为当前联动概率</p>
-        )}
 
         <div className="quick-preset-strip">
           {weightPresets.slice(0, 5).map((p) => (

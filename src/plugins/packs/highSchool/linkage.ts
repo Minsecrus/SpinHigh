@@ -5,7 +5,7 @@ import type {
   WheelOption,
 } from '../../../core/types';
 import { parseNumericLabel } from '../../../core/weights';
-import { getChosenElectives, type ElectiveCode } from './rules';
+import { getChosenElectives, getStudentTrack, type ElectiveCode } from './rules';
 
 function erf(x: number): number {
   const s = x >= 0 ? 1 : -1;
@@ -143,6 +143,135 @@ const HEIGHT_F_MID: Record<string, number> = {
 
 /** Direct-administered municipalities have no "普通地级市" */
 const MUNICIPALITIES_TIER1 = new Set(['北京', '上海', '天津']);
+
+/** Mainland 31 Gaokao provinces (used to leave custom user-added options untouched) */
+const MAINLAND_PROVINCES_31 = new Set([
+  '北京', '天津', '上海', '重庆', '河北', '山西', '辽宁', '吉林', '黑龙江',
+  '江苏', '浙江', '安徽', '福建', '江西', '山东', '河南', '湖北', '湖南',
+  '广东', '广西', '海南', '四川', '贵州', '云南', '陕西', '甘肃', '青海',
+  '内蒙古', '宁夏', '新疆', '西藏',
+]);
+
+/** 700+ tier: 清北 / 华五 & ultra-top experimental programs */
+const ADMIT_700_SCI: Record<string, number> = {
+  北京: 58, 上海: 21, 浙江: 7.5, 安徽: 5.5, 江苏: 4.5, 广东: 2, 湖北: 1.5,
+};
+const ADMIT_700_ARTS: Record<string, number> = {
+  北京: 60, 上海: 22, 江苏: 6, 浙江: 5.5, 湖北: 3, 广东: 2, 福建: 1.5,
+};
+
+/** 680 tier (670–689): C9 / 华五 / 航开济 & top 985 provinces */
+const ADMIT_680_SCI: Record<string, number> = {
+  北京: 34, 上海: 20, 浙江: 11, 江苏: 9.5, 安徽: 6, 湖北: 5, 广东: 4.5,
+  陕西: 2.8, 天津: 2, 黑龙江: 1.8, 四川: 1.4, 湖南: 1.2, 福建: 0.8,
+};
+const ADMIT_680_ARTS: Record<string, number> = {
+  北京: 37, 上海: 21, 江苏: 10, 浙江: 9, 湖北: 6, 广东: 5.5,
+  天津: 3, 四川: 2.5, 福建: 2.5, 山东: 2, 陕西: 1.5,
+};
+
+/** 660 tier (650–669): all 18 provinces hosting Project 985 universities (39 total) */
+const ADMIT_660_SCI: Record<string, number> = {
+  北京: 21, 上海: 13, 江苏: 9.5, 湖北: 8, 广东: 8, 浙江: 7, 陕西: 6,
+  四川: 5.5, 天津: 4.5, 安徽: 3.5, 湖南: 3.5, 黑龙江: 3, 福建: 2.5,
+  山东: 2.5, 辽宁: 1.5, 重庆: 1.2, 吉林: 1, 甘肃: 0.8,
+};
+const ADMIT_660_ARTS: Record<string, number> = {
+  北京: 24, 上海: 15, 江苏: 10, 湖北: 8.5, 广东: 8.5, 浙江: 7, 四川: 5.5,
+  天津: 5, 福建: 4.5, 山东: 3.5, 湖南: 3, 陕西: 2.5, 重庆: 1.5,
+  吉林: 1.2, 辽宁: 1, 甘肃: 0.8, 黑龙江: 0.5, 安徽: 0.5,
+};
+
+/** 600–649 tier: Project 985 / 211 / Double First-Class distribution across all 31 provinces */
+const ADMIT_211_ALL: Record<string, number> = {
+  北京: 14, 江苏: 11, 上海: 9, 湖北: 8, 广东: 7, 陕西: 6, 四川: 5.5,
+  浙江: 4.5, 湖南: 4.5, 山东: 4.5, 天津: 4, 辽宁: 3.5, 重庆: 3.5,
+  福建: 3, 安徽: 3, 吉林: 2.5, 黑龙江: 2.5, 河南: 2, 河北: 1.5,
+  江西: 1.5, 山西: 1.2, 云南: 1.2, 甘肃: 1.2, 广西: 1, 海南: 0.9,
+  贵州: 0.8, 内蒙古: 0.7, 新疆: 0.6, 宁夏: 0.3, 青海: 0.2, 西藏: 0.15,
+};
+
+/** <600 tier: broader provincial higher-ed seat supply & destination popularity */
+const ADMIT_GENERAL_ALL: Record<string, number> = {
+  江苏: 8.5, 广东: 8, 湖北: 7, 山东: 7, 四川: 6.5, 河南: 6, 陕西: 5.5,
+  浙江: 5.5, 湖南: 5, 北京: 4.5, 上海: 4, 河北: 4, 辽宁: 4, 安徽: 4,
+  福建: 3.8, 重庆: 3.5, 江西: 3.5, 天津: 3, 吉林: 2.8, 黑龙江: 2.8,
+  广西: 2.5, 山西: 2.5, 云南: 2.3, 贵州: 2, 甘肃: 1.6, 内蒙古: 1.4,
+  新疆: 1.2, 海南: 1.1, 宁夏: 0.6, 青海: 0.4, 西藏: 0.3,
+};
+
+function resolveAdmitProvinceWeights(
+  options: WheelOption[],
+  records: Record<string, SpinRecord>,
+  scoreIds: string[]
+): DynamicWeightResult | null {
+  const score = getStageScore(records, scoreIds);
+  if (score === null) return null;
+
+  const isArts = getStudentTrack(records) === 'arts';
+  const home = firstResult(records, 'province');
+
+  let tierMap: Record<string, number>;
+  let hardFilter = false;
+  let homeMult = 1;
+  let homeShare = 0;
+
+  if (score >= 690) {
+    tierMap = isArts ? ADMIT_700_ARTS : ADMIT_700_SCI;
+    hardFilter = true;
+    homeMult = 1.35;
+  } else if (score >= 670) {
+    tierMap = isArts ? ADMIT_680_ARTS : ADMIT_680_SCI;
+    hardFilter = true;
+    homeMult = 1.5;
+  } else if (score >= 650) {
+    tierMap = isArts ? ADMIT_660_ARTS : ADMIT_660_SCI;
+    hardFilter = true;
+    homeMult = 1.8;
+  } else if (score >= 600) {
+    tierMap = ADMIT_211_ALL;
+    homeMult = score >= 640 ? 2.4 : 3.2;
+  } else {
+    tierMap = ADMIT_GENERAL_ALL;
+    homeShare = score >= 560 ? 0.28 : score >= 460 ? 0.38 : 0.5;
+  }
+
+  const kept = hardFilter
+    ? options.filter((o) => {
+        const lbl = o.label.trim();
+        return !MAINLAND_PROVINCES_31.has(lbl) || (tierMap[lbl] ?? 0) > 0;
+      })
+    : options;
+  if (kept.length === 0) return null;
+
+  const knownVals = kept
+    .map((o) => tierMap[o.label.trim()])
+    .filter((v): v is number => v !== undefined && v > 0);
+  const customFallback =
+    knownVals.length > 0 ? knownVals.reduce((a, b) => a + b, 0) / knownVals.length : 1;
+
+  const probs = kept.map((o) => {
+    const lbl = o.label.trim();
+    const base = tierMap[lbl] ?? (MAINLAND_PROVINCES_31.has(lbl) ? 0.15 : customFallback);
+    return home && lbl === home ? base * homeMult : base;
+  });
+
+  if (home && homeShare > 0) {
+    const homeIdx = kept.findIndex((o) => o.label.trim() === home);
+    const total = probs.reduce((a, b) => a + b, 0);
+    if (homeIdx >= 0 && total > 0) {
+      const other = total - probs[homeIdx];
+      if (other > 0 && probs[homeIdx] / total < homeShare) {
+        probs[homeIdx] = (other * homeShare) / (1 - homeShare);
+      }
+    }
+  }
+
+  const floor = hardFilter ? 0.004 : 0.001;
+  return {
+    options: blendWeights(kept, probs, 0.96, floor),
+  };
+}
 
 /** Symmetric antonym pairs blocked across multi-draws on emotion_traits & behavior_habits */
 const EMOTION_ANTONYMS: Array<[string, string]> = [
@@ -340,13 +469,24 @@ function reweight750(
   options: WheelOption[],
   target: number,
   sd: number,
-  mix: number
+  mix: number,
+  minFloorProb = 0.003
 ): WheelOption[] | null {
   if (options.length === SCORE_750_EDGES.length + 1) {
     const probs = cdfBinProbs(SCORE_750_EDGES, target, sd, { descending: true });
-    return blendWeights(options, probs, mix, 0.003);
+    return blendWeights(options, probs, mix, minFloorProb);
   }
-  return blendByParsedLabel(options, 750, target, sd, mix, 0.003);
+  return blendByParsedLabel(options, 750, target, sd, mix, minFloorProb);
+}
+
+/** Diminish upward exam gain near the 750 ceiling so top scores stay realistic */
+function taperStageGain(prev: number, baseGain: number): number {
+  if (baseGain <= 0) return baseGain;
+  if (prev >= 680) return Math.round(baseGain * 0.2);
+  if (prev >= 640) return Math.round(baseGain * 0.45);
+  if (prev >= 600) return Math.round(baseGain * 0.7);
+  if (prev >= 560) return Math.round(baseGain * 0.85);
+  return baseGain;
 }
 
 /**
@@ -382,7 +522,6 @@ export function resolveHighSchoolDynamicWeights({
         const probs = kept.map((o) => weightByLbl[o.label.trim()] ?? 10);
         return {
           options: blendWeights(kept, probs, 0.9, 0.04),
-          reason: `${prov}为直辖市，已排除普通地级市`,
         };
       }
     }
@@ -392,33 +531,26 @@ export function resolveHighSchoolDynamicWeights({
   // 0b. Multi-draw antonym mutual exclusion (emotion_traits & behavior_habits)
   if (id === 'emotion_traits') {
     const excluded = collectAntonyms(currentPicks, EMOTION_ANTONYMS);
-    return excluded.length > 0
-      ? { options, excludeLabels: excluded, reason: '已自动避开反义情绪词条' }
-      : null;
+    return excluded.length > 0 ? { options, excludeLabels: excluded } : null;
   }
   if (id === 'behavior_habits') {
     const excluded = collectAntonyms(currentPicks, HABIT_ANTONYMS);
-    return excluded.length > 0
-      ? { options, excludeLabels: excluded, reason: '已自动避开反义习惯词条' }
-      : null;
+    return excluded.length > 0 ? { options, excludeLabels: excluded } : null;
   }
 
   // 0c. Punishment reason exclusions: day student != dorm violation, never dated != puppy love
   if (id === 'punish_reason') {
     const blocked = new Set<string>();
-    const tags: string[] = [];
     if (firstResult(records, 'boarding') === '否') {
       blocked.add('宿舍夜聊违规');
-      tags.push('走读排除宿舍违纪');
     }
     if (firstResult(records, 'dated') === '否') {
       blocked.add('早恋被抓');
-      tags.push('未恋爱排除早恋');
     }
     if (blocked.size > 0) {
       const kept = options.filter((o) => !blocked.has(o.label.trim()));
       if (kept.length > 0 && kept.length < options.length) {
-        return { options: kept, reason: tags.join(' · ') };
+        return { options: kept };
       }
     }
     return null;
@@ -431,7 +563,6 @@ export function resolveHighSchoolDynamicWeights({
     if (!probs) return null;
     return {
       options: blendWeights(options, probs, 0.85, 0.015),
-      reason: `按管理模式「${mgmt}」联动`,
     };
   }
   if (id === 'school_leave_time' && options.length === 3) {
@@ -440,7 +571,6 @@ export function resolveHighSchoolDynamicWeights({
     if (!probs) return null;
     return {
       options: blendWeights(options, probs, 0.85, 0.03),
-      reason: `按管理模式「${mgmt}」联动`,
     };
   }
   if (id === 'wakeup_time') {
@@ -457,7 +587,6 @@ export function resolveHighSchoolDynamicWeights({
       });
       return {
         options: blendWeights(options, probs, 0.82, 0.008),
-        reason: `按到校时间 ${arr} 联动`,
       };
     }
     return null;
@@ -476,7 +605,6 @@ export function resolveHighSchoolDynamicWeights({
       });
       return {
         options: blendWeights(options, probs, 0.82, 0.01),
-        reason: `按放学时间 ${lv} 联动`,
       };
     }
     return null;
@@ -486,7 +614,7 @@ export function resolveHighSchoolDynamicWeights({
   if (id === 'join_sports' && options.length === 2) {
     if (firstResult(records, 'is_specialty') === '是' && firstResult(records, 'specialty_type') === '体育') {
       const probs = options[0].label.trim() === '是' ? [82, 18] : [18, 82];
-      return { options: blendWeights(options, probs, 0.9, 0.05), reason: '体育特长生联动' };
+      return { options: blendWeights(options, probs, 0.9, 0.05) };
     }
     return null;
   }
@@ -494,7 +622,6 @@ export function resolveHighSchoolDynamicWeights({
     if (firstResult(records, 'is_specialty') === '是' && firstResult(records, 'specialty_type') === '体育') {
       return {
         options: blendWeights(options, [20, 18, 16, 18, 14, 14], 0.88, 0.04),
-        reason: '体育特长生联动',
       };
     }
     return null;
@@ -503,7 +630,7 @@ export function resolveHighSchoolDynamicWeights({
     const sp = firstResult(records, 'specialty_type');
     if (firstResult(records, 'is_specialty') === '是' && sp && ARTS_SPECIALTIES.has(sp)) {
       const probs = options[0].label.trim() === '是' ? [72, 28] : [28, 72];
-      return { options: blendWeights(options, probs, 0.9, 0.05), reason: `${sp}特长生联动` };
+      return { options: blendWeights(options, probs, 0.9, 0.05) };
     }
     return null;
   }
@@ -512,7 +639,6 @@ export function resolveHighSchoolDynamicWeights({
     if (firstResult(records, 'is_specialty') === '是' && sp && ARTS_SPECIALTIES.has(sp)) {
       return {
         options: blendWeights(options, [12, 22, 26, 18, 12, 10], 0.88, 0.04),
-        reason: `${sp}特长生联动`,
       };
     }
     return null;
@@ -526,7 +652,6 @@ export function resolveHighSchoolDynamicWeights({
       const probs = options[0].label.trim() === '是' ? [pYes, 100 - pYes] : [100 - pYes, pYes];
       return {
         options: blendWeights(options, probs, 0.88, 0.015),
-        reason: tg === '是' ? '曾获三好学生，处分概率降低' : '按评优记录联动',
       };
     }
     return null;
@@ -540,7 +665,6 @@ export function resolveHighSchoolDynamicWeights({
       const probs = options[0].label.trim() === '是' ? [pYes, 100 - pYes] : [100 - pYes, pYes];
       return {
         options: blendWeights(options, probs, 0.9, 0.015),
-        reason: reg === '是' ? '后悔选科，换科概率提高' : '未后悔选科，极少换科',
       };
     }
     return null;
@@ -564,7 +688,6 @@ export function resolveHighSchoolDynamicWeights({
     const probs = cdfBinProbs(edges, Math.log(targetKg), logSd, { logNormal: true });
     return {
       options: blendWeights(options, probs, 0.88, 0.004),
-      reason: `按身高 ${hLabel} cm 联动体重 (BMI)`,
     };
   }
 
@@ -575,7 +698,6 @@ export function resolveHighSchoolDynamicWeights({
     if (!probs) return null;
     return {
       options: blendWeights(options, probs, 0.78, 0.01),
-      reason: `按初中成绩 ${mg} 联动`,
     };
   }
 
@@ -588,7 +710,6 @@ export function resolveHighSchoolDynamicWeights({
       options[0].label.trim() === '是' ? [pair[0], pair[1]] : [pair[1], pair[0]];
     return {
       options: blendWeights(options, probs, 0.85, 0.03),
-      reason: `按离校距离 ${dist} 联动`,
     };
   }
 
@@ -604,7 +725,6 @@ export function resolveHighSchoolDynamicWeights({
       const probs = cdfBinProbs(ACCURACY_EDGES, targetAcc, 18, { descending: true });
       return {
         options: blendWeights(options, probs, 0.82, 0.015),
-        reason: `按数学 ${mLbl} 联动`,
       };
     }
     return null;
@@ -629,7 +749,7 @@ export function resolveHighSchoolDynamicWeights({
       options.length === edges.length + 1
         ? blendWeights(options, cdfBinProbs(edges, target, preSpec.condSd), 0.84, 0.005)
         : blendByParsedLabel(options, preSpec.max, target, preSpec.condSd, 0.84, 0.005);
-    return next ? { options: next, reason: '按学校与分班联动' } : null;
+    return next ? { options: next } : null;
   }
 
   // 6. Pre-selection subject -> Post-selection same subject
@@ -650,7 +770,7 @@ export function resolveHighSchoolDynamicWeights({
       options.length === edges.length + 1
         ? blendWeights(options, cdfBinProbs(edges, target, postSpec.sd), 0.84, 0.005)
         : blendByParsedLabel(options, postSpec.max, target, postSpec.sd, 0.84, 0.005);
-    return next ? { options: next, reason: `按选科前${postSpec.name} ${preLbl} 联动` } : null;
+    return next ? { options: next } : null;
   }
 
   // 7. Grade-2 Peak 750 score <- Post-selection 6-subject total + school/class baseline
@@ -665,33 +785,47 @@ export function resolveHighSchoolDynamicWeights({
     const target = est !== null ? clamp(est * 0.58 + base * 0.42, 290, 695) : base;
     const sd = est !== null ? 44 : 58;
     const next = reweight750(options, target, sd, est !== null ? 0.86 : 0.72);
-    return next
-      ? {
-          options: next,
-          reason: est !== null ? `按选科后估分约 ${Math.round(est)} 联动` : '按学校与分班联动',
-        }
-      : null;
+    return next ? { options: next } : null;
   }
 
   // 8. Sequential 750-pt exam chain: mock1 -> mock2 -> mock3 -> gaokao
-  const stageChains: Record<string, { prior: string[][]; sd: number; label: string }> = {
-    g3_mock1_key: { prior: [['g2_peak_key', 'g2_peak_reg']], sd: 36, label: '高二最高' },
-    g3_mock1_reg: { prior: [['g2_peak_reg', 'g2_peak_key']], sd: 36, label: '高二最高' },
+  const stageChains: Record<
+    string,
+    { prior: string[][]; sd: number; gain: number; mix: number; minFloorProb: number }
+  > = {
+    g3_mock1_key: {
+      prior: [['g2_peak_key', 'g2_peak_reg']],
+      sd: 22,
+      gain: 4,
+      mix: 0.94,
+      minFloorProb: 0.001,
+    },
+    g3_mock1_reg: {
+      prior: [['g2_peak_reg', 'g2_peak_key']],
+      sd: 22,
+      gain: 4,
+      mix: 0.94,
+      minFloorProb: 0.001,
+    },
     g3_mock2_key: {
       prior: [
         ['g2_peak_key', 'g2_peak_reg'],
         ['g3_mock1_key', 'g3_mock1_reg'],
       ],
-      sd: 36,
-      label: '一模',
+      sd: 19,
+      gain: 9,
+      mix: 0.95,
+      minFloorProb: 0.001,
     },
     g3_mock2_reg: {
       prior: [
         ['g2_peak_reg', 'g2_peak_key'],
         ['g3_mock1_reg', 'g3_mock1_key'],
       ],
-      sd: 36,
-      label: '一模',
+      sd: 19,
+      gain: 9,
+      mix: 0.95,
+      minFloorProb: 0.001,
     },
     g3_mock3_key: {
       prior: [
@@ -699,8 +833,10 @@ export function resolveHighSchoolDynamicWeights({
         ['g3_mock1_key', 'g3_mock1_reg'],
         ['g3_mock2_key', 'g3_mock2_reg'],
       ],
-      sd: 36,
-      label: '二模',
+      sd: 19,
+      gain: 10,
+      mix: 0.95,
+      minFloorProb: 0.001,
     },
     g3_mock3_reg: {
       prior: [
@@ -708,8 +844,10 @@ export function resolveHighSchoolDynamicWeights({
         ['g3_mock1_reg', 'g3_mock1_key'],
         ['g3_mock2_reg', 'g3_mock2_key'],
       ],
-      sd: 36,
-      label: '二模',
+      sd: 19,
+      gain: 10,
+      mix: 0.95,
+      minFloorProb: 0.001,
     },
     gaokao_key: {
       prior: [
@@ -718,8 +856,10 @@ export function resolveHighSchoolDynamicWeights({
         ['g3_mock2_key', 'g3_mock2_reg'],
         ['g3_mock3_key', 'g3_mock3_reg'],
       ],
-      sd: 38,
-      label: '三模',
+      sd: 23,
+      gain: 20,
+      mix: 0.94,
+      minFloorProb: 0.001,
     },
     gaokao_reg: {
       prior: [
@@ -728,8 +868,10 @@ export function resolveHighSchoolDynamicWeights({
         ['g3_mock2_reg', 'g3_mock2_key'],
         ['g3_mock3_reg', 'g3_mock3_key'],
       ],
-      sd: 38,
-      label: '三模',
+      sd: 23,
+      gain: 20,
+      mix: 0.94,
+      minFloorProb: 0.001,
     },
   };
 
@@ -740,17 +882,29 @@ export function resolveHighSchoolDynamicWeights({
       .filter((v): v is number => v !== null);
     if (scores.length === 0) return null;
     const prev = scores[scores.length - 1];
-    const runningAvg = scores.reduce((a, b) => a + b, 0) / scores.length;
+    const g3Scores = chain.prior
+      .slice(1)
+      .map((pair) => getStageScore(records, pair))
+      .filter((v): v is number => v !== null);
+    const avgPool = g3Scores.length > 0 ? g3Scores : scores;
+    const runningAvg = avgPool.reduce((a, b) => a + b, 0) / avgPool.length;
     const isKey = id.endsWith('_key');
     const schoolBase = getSchool750Baseline(records, isKey);
-    const target = clamp(prev * 0.7 + runningAvg * 0.2 + schoolBase * 0.1, 285, 700);
-    const next = reweight750(options, target, chain.sd, 0.88);
-    return next
-      ? { options: next, reason: `按${chain.label} ${Math.round(prev)} 分联动` }
-      : null;
+    const gain = taperStageGain(prev, chain.gain);
+    const target = clamp(prev * 0.86 + runningAvg * 0.1 + schoolBase * 0.04 + gain, 285, 702);
+    const next = reweight750(options, target, chain.sd, chain.mix, chain.minFloorProb);
+    return next ? { options: next } : null;
   }
 
-  // 9. Gaokao score (+ mock delta) -> Repeat year willingness
+  // 9. Gaokao score (+ track + home province) -> Admitted university province
+  if (id === 'admit_province') {
+    return resolveAdmitProvinceWeights(options, records, ['gaokao_key', 'gaokao_reg']);
+  }
+  if (id === 'repeat_admit_province') {
+    return resolveAdmitProvinceWeights(options, records, ['repeat_gaokao_score']);
+  }
+
+  // 10. Gaokao score (+ mock delta) -> Repeat year willingness
   if (id === 'repeat_year' && options.length === 2) {
     const gk = getStageScore(records, ['gaokao_key', 'gaokao_reg']);
     if (gk === null) return null;
@@ -779,11 +933,10 @@ export function resolveHighSchoolDynamicWeights({
       options[0].label.trim() === '是' ? [pYes, 100 - pYes] : [100 - pYes, pYes];
     return {
       options: blendWeights(options, probs, 0.9, 0.02),
-      reason: `按高考 ${Math.round(gk)} 分联动`,
     };
   }
 
-  // 10. Gaokao score -> Repeat-year Gaokao score (diminishing gain at top end)
+  // 11. Gaokao score -> Repeat-year Gaokao score (diminishing gain at top end)
   if (id === 'repeat_gaokao_score') {
     const gk = getStageScore(records, ['gaokao_key', 'gaokao_reg']);
     if (gk === null) return null;
@@ -791,9 +944,7 @@ export function resolveHighSchoolDynamicWeights({
       gk < 420 ? 45 : gk < 520 ? 38 : gk < 600 ? 28 : gk < 650 ? 18 : 8;
     const target = clamp(gk + gain, 300, 705);
     const next = reweight750(options, target, 38, 0.88);
-    return next
-      ? { options: next, reason: `按应届 ${Math.round(gk)} 分联动 (均提约 +${gain})` }
-      : null;
+    return next ? { options: next } : null;
   }
 
   return null;

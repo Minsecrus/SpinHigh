@@ -1028,7 +1028,6 @@ export function useSpinPipeline({
     wheels,
     activeWheel,
     activeWheelOptions: effectiveWheelInfo.options,
-    activeLinkageReason: effectiveWheelInfo.reason,
     activeWheelId,
     session,
     savedSessions,
