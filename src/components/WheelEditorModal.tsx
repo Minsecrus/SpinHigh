@@ -1,19 +1,22 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Check,
   ChevronDown,
   ChevronUp,
   FileText,
+  GitBranch,
+  Minus,
   Palette,
   Plus,
   RotateCcw,
+  Shuffle,
   SlidersHorizontal,
   Trash2,
-  Check,
-  Sparkles,
 } from 'lucide-react';
 import type {
   PalettePlugin,
+  SpinWheelHandle,
   WeightPresetPlugin,
   WheelCategoryDef,
   WheelCategoryId,
@@ -66,6 +69,20 @@ export function WheelEditorModal({
   const [paletteId, setPaletteId] = useState(() => palettes[0]?.id ?? 'video');
   const [showPresets, setShowPresets] = useState(false);
   const [showPalettes, setShowPalettes] = useState(false);
+  const [catMenuOpen, setCatMenuOpen] = useState(false);
+  const previewWheelRef = useRef<SpinWheelHandle | null>(null);
+  const catMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!catMenuOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (catMenuRef.current && !catMenuRef.current.contains(e.target as Node)) {
+        setCatMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [catMenuOpen]);
 
   useEffect(() => {
     if (!open || !wheel) return;
@@ -85,6 +102,7 @@ export function WheelEditorModal({
     setTab('list');
     setShowPresets(false);
     setShowPalettes(false);
+    setCatMenuOpen(false);
   }, [open, wheel]);
 
   const arcs = useMemo(() => computeSectorArcs(options), [options]);
@@ -212,153 +230,220 @@ export function WheelEditorModal({
   };
 
   const sliderMax = Math.max(40, Math.ceil(maxWeight * 1.4));
+  const categoryOptions = categories.some((c) => c.id === 'custom')
+    ? categories
+    : [
+        ...categories,
+        { id: 'custom', label: '自定义', color: '#64748B', bg: '#F1F5F9', order: 999 },
+      ];
+  const activeCatLabel =
+    categoryOptions.find((c) => c.id === category)?.label ?? '自定义';
 
   return (
     <div className="editor-overlay is-open" role="dialog" aria-modal="true" aria-label="编辑转盘">
       <div className="editor-panel">
         <header className="editor-header">
           <button className="icon-btn" onClick={onClose} aria-label="取消">
-            <ArrowLeft size={20} />
+            <ArrowLeft size={20} strokeWidth={1.75} />
           </button>
           <h2>{isNew ? '新建转盘' : '编辑转盘'}</h2>
           <button
-            className="icon-btn is-active"
+            className="icon-btn is-save-icon"
             onClick={handleSave}
             title="保存"
             aria-label="保存"
           >
-            <Check size={20} strokeWidth={2} />
+            <Check size={20} strokeWidth={1.9} />
           </button>
         </header>
 
         <div className="editor-scroll">
-          {/* Live interactive preview + title */}
-          <div className="editor-hero-card">
-            <div className="editor-preview-wrap">
+          {/* Side-by-side hero: larger 152px live wheel on left + compact right column */}
+          <div className="editor-hero-card is-split">
+            <div className="editor-preview-left" title="点击转盘可试转验证权重">
               <SpinWheelCanvas
+                ref={previewWheelRef}
                 wheelKey={`preview_${wheel.id}`}
                 options={options}
-                dimNonWinners={false}
-                showWeightHints={options.length <= 12}
-                size={112}
-                disabled
+                dimNonWinners={true}
+                showWeightHints={false}
+                confettiOnRare={false}
+                size={152}
+                onWheelClick={() =>
+                  previewWheelRef.current?.spin({
+                    durationMs: 1400,
+                    minTurns: 3,
+                    maxTurns: 4,
+                    silent: true,
+                  })
+                }
               />
             </div>
-            <div className="editor-hero-fields">
-              <label className="field-label">转盘标题</label>
+
+            <div className="editor-right-col">
               <input
                 className="text-input is-title"
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="例如：学籍 / 高考分数"
+                placeholder="转盘标题"
               />
-              <div className="editor-inline-row">
-                <select
-                  className="select-input"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  aria-label="分类"
-                >
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.label}
-                    </option>
-                  ))}
-                  {!categories.some((c) => c.id === 'custom') && (
-                    <option value="custom">自定义</option>
+
+              <div className="editor-right-row">
+                <div className="cat-popover-wrap" ref={catMenuRef}>
+                  <button
+                    type="button"
+                    className={`rule-chip ${catMenuOpen ? 'is-open' : ''}`}
+                    onClick={() => setCatMenuOpen((v) => !v)}
+                    aria-haspopup="listbox"
+                    aria-expanded={catMenuOpen}
+                    aria-label="选择分类"
+                  >
+                    <span className="chip-txt">{activeCatLabel}</span>
+                    <ChevronDown
+                      size={12}
+                      strokeWidth={1.8}
+                      className={`chip-chev ${catMenuOpen ? 'is-rot' : ''}`}
+                    />
+                  </button>
+                  {catMenuOpen && (
+                    <div className="cat-popover-menu" role="listbox">
+                      {categoryOptions.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          role="option"
+                          aria-selected={c.id === category}
+                          className={`cat-popover-item ${c.id === category ? 'is-selected' : ''}`}
+                          onClick={() => {
+                            setCategory(c.id);
+                            setCatMenuOpen(false);
+                          }}
+                        >
+                          <span>{c.label}</span>
+                          {c.id === category && <Check size={13} strokeWidth={2} />}
+                        </button>
+                      ))}
+                    </div>
                   )}
-                </select>
-                <span className="pill-stat">
-                  {options.length} 项 · 总重 {Math.round(totalWeight * 10) / 10}
-                </span>
+                </div>
+              </div>
+
+              <div className="editor-rule-toggles">
+                <button
+                  type="button"
+                  className={`rule-chip ${inPipeline ? 'is-on' : ''}`}
+                  onClick={() => setInPipeline((v) => !v)}
+                  aria-pressed={inPipeline}
+                >
+                  <GitBranch size={12} strokeWidth={1.75} />
+                  <span className="chip-txt">流水线</span>
+                </button>
+                <button
+                  type="button"
+                  className={`rule-chip ${uniqueDraws ? 'is-on' : ''}`}
+                  onClick={() => setUniqueDraws((v) => !v)}
+                  aria-pressed={uniqueDraws}
+                >
+                  <Shuffle size={12} strokeWidth={1.75} />
+                  <span className="chip-txt">不重复</span>
+                </button>
+              </div>
+
+              <div className="editor-right-row">
+                {!isDynamicCount ? (
+                  <div className="count-stepper">
+                    <button
+                      type="button"
+                      disabled={fixedDrawCount <= 1}
+                      onClick={() => setFixedDrawCount((c) => Math.max(1, c - 1))}
+                      aria-label="减少抽取次数"
+                    >
+                      <Minus size={12} strokeWidth={1.9} />
+                    </button>
+                    <span className="stepper-val">
+                      <em className="stepper-num">{fixedDrawCount}</em>
+                      <span className="stepper-unit">次</span>
+                    </span>
+                    <button
+                      type="button"
+                      disabled={fixedDrawCount >= 6}
+                      onClick={() => setFixedDrawCount((c) => Math.min(6, c + 1))}
+                      aria-label="增加抽取次数"
+                    >
+                      <Plus size={12} strokeWidth={1.9} />
+                    </button>
+                  </div>
+                ) : (
+                  <span className="dynamic-rule-plain">动态次数</span>
+                )}
               </div>
             </div>
           </div>
 
-          <div className="editor-rule-bar">
-            <label className="check-pill">
-              <input
-                type="checkbox"
-                checked={inPipeline}
-                onChange={(e) => setInPipeline(e.target.checked)}
-              />
-              <span>流水线</span>
-            </label>
-            <label className="check-pill">
-              <input
-                type="checkbox"
-                checked={uniqueDraws}
-                onChange={(e) => setUniqueDraws(e.target.checked)}
-              />
-              <span>不重复</span>
-            </label>
-            {!isDynamicCount ? (
-              <div className="count-stepper">
-                <button
-                  type="button"
-                  onClick={() => setFixedDrawCount((c) => Math.max(1, c - 1))}
-                >
-                  -
-                </button>
-                <strong>{fixedDrawCount}次</strong>
-                <button
-                  type="button"
-                  onClick={() => setFixedDrawCount((c) => Math.min(6, c + 1))}
-                >
-                  +
-                </button>
-              </div>
-            ) : (
-              <span className="dynamic-rule-plain">动态次数</span>
-            )}
-          </div>
-
-          <div className="icon-group is-soft" role="toolbar" aria-label="编辑工具">
-            <button
-              type="button"
-              className={`ig-soft-btn ${showPresets ? 'is-accent' : ''}`}
-              onClick={() => {
-                setShowPresets((s) => !s);
-                setShowPalettes(false);
-              }}
-              title="权重分布预设"
-              aria-label="权重预设"
-            >
-              <SlidersHorizontal size={15} strokeWidth={1.75} />
-            </button>
-            <button
-              type="button"
-              className={`ig-soft-btn ${showPalettes ? 'is-accent' : ''}`}
-              onClick={() => {
-                setShowPalettes((s) => !s);
-                setShowPresets(false);
-              }}
-              title="切换配色"
-              aria-label="配色"
-            >
-              <Palette size={15} strokeWidth={1.75} />
-            </button>
-            <button
-              type="button"
-              className={`ig-soft-btn ${tab === 'bulk' ? 'is-accent' : ''}`}
-              onClick={() => (tab === 'list' ? switchToBulk() : applyBulkAndReturn())}
-              title={tab === 'list' ? '批量文本编辑' : '返回逐项编辑'}
-              aria-label="批量编辑"
-            >
-              <FileText size={15} strokeWidth={1.75} />
-            </button>
-            {canRestorePreset && onRestorePreset && (
+          {/* Toolbar row aligned cleanly with option list */}
+          <div className="editor-bar-between">
+            <div className="icon-group is-soft" role="toolbar" aria-label="编辑工具">
               <button
                 type="button"
-                className="ig-soft-btn"
-                onClick={handleRestore}
-                title="还原默认选项与权重"
-                aria-label="还原"
+                className={`ig-soft-btn ${showPresets ? 'is-accent' : ''}`}
+                onClick={() => {
+                  setShowPresets((s) => !s);
+                  setShowPalettes(false);
+                }}
+                title="权重分布预设"
+                aria-label="权重预设"
               >
-                <RotateCcw size={15} strokeWidth={1.75} />
+                <SlidersHorizontal size={15} strokeWidth={1.75} />
               </button>
-            )}
+              <button
+                type="button"
+                className={`ig-soft-btn ${showPalettes ? 'is-accent' : ''}`}
+                onClick={() => {
+                  setShowPalettes((s) => !s);
+                  setShowPresets(false);
+                }}
+                title="切换配色"
+                aria-label="配色"
+              >
+                <Palette size={15} strokeWidth={1.75} />
+              </button>
+              <button
+                type="button"
+                className={`ig-soft-btn ${tab === 'bulk' ? 'is-accent' : ''}`}
+                onClick={() => (tab === 'list' ? switchToBulk() : applyBulkAndReturn())}
+                title={tab === 'list' ? '批量文本编辑' : '返回逐项编辑'}
+                aria-label="批量编辑"
+              >
+                <FileText size={15} strokeWidth={1.75} />
+              </button>
+              {canRestorePreset && onRestorePreset && (
+                <button
+                  type="button"
+                  className="ig-soft-btn"
+                  onClick={handleRestore}
+                  title="还原默认"
+                  aria-label="还原"
+                >
+                  <RotateCcw size={15} strokeWidth={1.75} />
+                </button>
+              )}
+            </div>
+
+            <div className="editor-bar-right">
+              <span className="editor-count-plain">{options.length} 项</span>
+              {tab === 'list' && (
+                <button
+                  type="button"
+                  className="ig-soft-btn"
+                  onClick={addOption}
+                  title="添加选项"
+                  aria-label="添加选项"
+                >
+                  <Plus size={16} strokeWidth={1.85} />
+                </button>
+              )}
+            </div>
           </div>
 
           {showPresets && (
@@ -472,7 +557,6 @@ export function WheelEditorModal({
                     </div>
 
                     <div className="opt-row-weight">
-                      <span className="weight-tag">权重</span>
                       <input
                         type="range"
                         className="weight-slider"
@@ -480,7 +564,7 @@ export function WheelEditorModal({
                         max={sliderMax}
                         step={0.5}
                         value={Math.min(sliderMax, opt.weight)}
-                        style={{ accentColor: opt.color }}
+                        style={{ '--slider-color': opt.color } as React.CSSProperties}
                         onChange={(e) =>
                           updateOpt(opt.id, { weight: parseFloat(e.target.value) })
                         }
@@ -508,7 +592,7 @@ export function WheelEditorModal({
               })}
 
               <button type="button" className="add-option-btn" onClick={addOption}>
-                <Plus size={16} /> 添加新选项
+                <Plus size={15} /> 添加选项
               </button>
             </div>
           )}

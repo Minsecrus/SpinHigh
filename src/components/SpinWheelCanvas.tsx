@@ -242,11 +242,12 @@ export const SpinWheelCanvas = forwardRef<SpinWheelHandle, SpinWheelCanvasProps>
         }
       }
 
-      // 3. Draw crisp radial white labels inside each sector
-      const radialAvail = outerR - innerR - 20;
-      const textOuterOffset = outerR - Math.max(10, outerR * 0.068);
+      // 3. Draw crisp radial white labels inside each sector (omit on tiny preview wheels < 136px to avoid truncation)
+      const radialPad = Math.max(8, outerR * 0.11);
+      const radialAvail = outerR - innerR - radialPad;
+      const textOuterOffset = outerR - Math.max(7, outerR * 0.068);
 
-      for (let i = 0; i < n; i++) {
+      for (let i = 0; outerR >= 68 && i < n; i++) {
         const arc = curArcs[i];
         // Skip ultra-microscopic sectors (< 2.2 deg) text cleanly
         if (arc.sweepDeg < 2.1) continue;
@@ -274,7 +275,7 @@ export const SpinWheelCanvas = forwardRef<SpinWheelHandle, SpinWheelCanvasProps>
         );
         if (n >= 28) fontSize = Math.min(fontSize, 10.6);
         else if (n >= 18) fontSize = Math.min(fontSize, 12.2);
-        else if (n <= 4) fontSize = Math.min(18, Math.max(14, outerR * 0.1));
+        else if (n <= 4) fontSize = Math.min(18, Math.max(11, outerR * 0.1));
 
         ctx.save();
         // Clip strictly inside the sector wedge to guarantee zero bleed
@@ -287,21 +288,21 @@ export const SpinWheelCanvas = forwardRef<SpinWheelHandle, SpinWheelCanvasProps>
         ctx.translate(cx, cy);
         ctx.rotate(mid);
 
-        // Shrink font if longest line exceeds available radial length
+        // Shrink font if longest line exceeds available radial length (4% safety margin avoids 0.1px ellipsis!)
         const weight = fontSize < 10 ? 500 : 400;
         ctx.font = `${weight} ${fontSize.toFixed(1)}px ${FONT_STACK}`;
         let maxLineW = Math.max(...lines.map((l) => ctx.measureText(l).width));
         const maxAllowedW = radialAvail * 0.94;
         if (maxLineW > maxAllowedW) {
-          const ratio = maxAllowedW / maxLineW;
-          fontSize = Math.max(6.8, fontSize * ratio);
+          const ratio = (maxAllowedW / maxLineW) * 0.95;
+          fontSize = Math.max(6.8, Math.floor(fontSize * ratio * 10) / 10);
           ctx.font = `${weight} ${fontSize.toFixed(1)}px ${FONT_STACK}`;
           maxLineW = Math.max(...lines.map((l) => ctx.measureText(l).width));
         }
 
         // Truncate only if still too long at minimum font size
         const renderedLines = lines.map((ln) => {
-          if (ctx.measureText(ln).width <= maxAllowedW) return ln;
+          if (ctx.measureText(ln).width <= maxAllowedW + 1) return ln;
           let s = ln;
           while (s.length > 1 && ctx.measureText(s + '…').width > maxAllowedW) {
             s = s.slice(0, -1);
@@ -327,7 +328,7 @@ export const SpinWheelCanvas = forwardRef<SpinWheelHandle, SpinWheelCanvasProps>
         // Slightly center wide slices' text comfortably between rim and hub, outer-aligned for dense slices
         const anchorX =
           n <= 4
-            ? outerR * 0.84
+            ? outerR * (outerR < 100 ? 0.89 : 0.84)
             : n <= 9
               ? outerR * 0.9
               : textOuterOffset;

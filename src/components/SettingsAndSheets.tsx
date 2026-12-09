@@ -131,7 +131,7 @@ export function QuickWeightSheet({
                   max={sliderMax}
                   step={0.5}
                   value={Math.min(sliderMax, opt.weight)}
-                  style={{ accentColor: opt.color }}
+                  style={{ '--slider-color': opt.color } as React.CSSProperties}
                   onChange={(e) => setWeight(opt.id, parseFloat(e.target.value))}
                 />
                 <input
