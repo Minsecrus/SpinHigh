@@ -30,11 +30,11 @@ function w(
 
 // ===== Shared option lists (verified verbatim against reference video) =====
 
-const PROVINCES_34: string[] = [
+const PROVINCES_31: string[] = [
   '北京', '天津', '上海', '重庆', '河北', '山西', '辽宁', '吉林', '黑龙江',
   '江苏', '浙江', '安徽', '福建', '江西', '山东', '河南', '湖北', '湖南',
   '广东', '广西', '海南', '四川', '贵州', '云南', '陕西', '甘肃', '青海',
-  '内蒙古', '宁夏', '新疆', '西藏', '香港', '澳门', '台湾',
+  '内蒙古', '宁夏', '新疆', '西藏',
 ];
 
 /** Provinces using 3+3 New Gaokao mode */
@@ -149,9 +149,9 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'province',
       '学籍',
       'basic',
-      PROVINCES_34,
+      PROVINCES_31,
       undefined,
-      '34 个省级行政区保持等权，避免小人口省份扇区过窄'
+      '内地 31 个省级行政区保持等权，避免小人口省份扇区过窄'
     ),
     w(
       'hometown_type',
@@ -336,7 +336,16 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
         ['D (冲突紧张)', 4],
         ['E (水火不容)', 2],
       ],
-      undefined,
+      {
+        conditions: [
+          {
+            wheelId: 'family_bg',
+            op: 'notEquals',
+            value: '孤儿',
+            reason: '家庭背景为孤儿，跳过家庭关系',
+          },
+        ],
+      },
       '温和偏正分布：寻常温馨与小有争执占 58%，两极各 4%'
     ),
 
@@ -1080,7 +1089,16 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
         ['20%', 5],
         ['0%', 1],
       ],
-      undefined,
+      {
+        conditions: [
+          {
+            wheelId: 'math_problems_per_class',
+            op: 'notEquals',
+            value: '0',
+            reason: '一节课做了 0 道题，跳过正确率',
+          },
+        ],
+      },
       '呼应数学均分 82/150 (约 55%)：50%–80% 占 68%，全对 8% / 零分 4%'
     ),
     w(
@@ -1342,9 +1360,9 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'admit_province',
       '录取院校所在省份',
       'gaokao',
-      PROVINCES_34,
+      PROVINCES_31,
       undefined,
-      '34 个省级行政区保持等权，保证扇区可读性'
+      '内地 31 个省级行政区保持等权，保证扇区可读性'
     ),
     w(
       'admit_major_arts',
@@ -1391,14 +1409,14 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'repeat_admit_province',
       '复读后录取院校所在省份',
       'gaokao',
-      PROVINCES_34,
+      PROVINCES_31,
       {
         badge: '仅复读触发',
         conditions: [
           { wheelId: 'repeat_year', op: 'equals', value: '是', reason: '未选择复读，已跳过' },
         ],
       },
-      '34 个省级行政区保持等权'
+      '内地 31 个省级行政区保持等权'
     ),
     w(
       'repeat_admit_major_arts',

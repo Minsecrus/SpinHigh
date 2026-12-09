@@ -153,6 +153,8 @@ export default function App({
     updateSettings,
     wheels,
     activeWheel,
+    activeWheelOptions,
+    activeLinkageReason,
     session,
     savedSessions,
     pipelineSteps,
@@ -457,7 +459,7 @@ export default function App({
                 <SpinWheelCanvas
                   ref={wheelRef}
                   wheelKey={`${activePack.id}::${activeWheel.id}`}
-                  options={activeWheel.options}
+                  options={activeWheelOptions}
                   dimNonWinners={settings.dimNonWinners}
                   showWeightHints={settings.showWeightHints}
                   confettiOnRare={settings.confettiOnRare}
@@ -478,7 +480,7 @@ export default function App({
                   onClick={() => setQuickWeightOpen(true)}
                   disabled={pipeRunning}
                   aria-label="快捷微调权重"
-                  title="权重"
+                  title={activeLinkageReason ? `权重（${activeLinkageReason}）` : '权重'}
                 >
                   <SlidersHorizontal size={19} strokeWidth={1.7} />
                 </button>
@@ -714,6 +716,8 @@ export default function App({
             onOpenFullEditor={() => setEditorTarget({ wheel: activeWheel, isNew: false })}
             onRestorePreset={ctrl.restoreSinglePreset}
             isPreset={presetMap.has(activeWheel.id)}
+            effectiveOptions={activeWheelOptions}
+            linkageReason={activeLinkageReason}
           />
         )}
 

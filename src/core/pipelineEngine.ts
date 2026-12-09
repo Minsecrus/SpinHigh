@@ -1,6 +1,7 @@
 import type { PluginRegistry } from './registry';
 import type {
   DynamicDrawCount,
+  DynamicWeightResult,
   PipelineStepState,
   ProfileArchetype,
   ProfileSession,
@@ -10,6 +11,27 @@ import type {
   WheelPackPlugin,
 } from './types';
 import { pickWeightedIndex } from './weights';
+
+/**
+ * Resolve runtime effective options for a wheel, applying the pack's optional
+ * `resolveDynamicWeights` modifier without mutating stored base weights.
+ */
+export function resolveEffectiveWheelOptions(
+  pack: WheelPackPlugin,
+  wheel: WheelDefinition,
+  records: Record<string, SpinRecord>,
+  enabled = true,
+  currentPicks?: string[]
+): DynamicWeightResult {
+  if (!enabled || !pack.resolveDynamicWeights) {
+    return { options: wheel.options };
+  }
+  const res = pack.resolveDynamicWeights({ wheel, records, currentPicks });
+  if (!res || res.options.length === 0) {
+    return { options: wheel.options };
+  }
+  return res;
+}
 
 /**
  * Evaluate a single built-in declarative condition against existing spin records.
@@ -323,8 +345,16 @@ export function runInstantPipeline(opts: {
   baseSession: ProfileSession;
   registry: PluginRegistry;
   autoReroll: boolean;
+  dynamicWeightLinkage?: boolean;
 }): { session: ProfileSession; totalRerolls: number } {
-  const { pack, wheels, baseSession, registry, autoReroll } = opts;
+  const {
+    pack,
+    wheels,
+    baseSession,
+    registry,
+    autoReroll,
+    dynamicWeightLinkage = true,
+  } = opts;
   const records: Record<string, SpinRecord> = { ...baseSession.records };
   const order: string[] = [...baseSession.recordOrder];
   let globalRerolls = 0;
@@ -361,15 +391,28 @@ export function runInstantPipeline(opts: {
     let rerollReason: string | undefined;
 
     while (pickedLabels.length < required) {
+      const resolved = resolveEffectiveWheelOptions(
+        pack,
+        wheel,
+        records,
+        dynamicWeightLinkage,
+        pickedLabels
+      );
+      const effectiveOptions = resolved.options;
       const exclude = new Set<string>();
       if (wheel.rule?.uniqueDraws) pickedLabels.forEach((l) => exclude.add(l));
+      if (resolved.excludeLabels) {
+        for (const lbl of resolved.excludeLabels) {
+          if (exclude.size + 1 < effectiveOptions.length) exclude.add(lbl);
+        }
+      }
       const maxRetries = wheel.rule?.rerollConstraint?.maxRetries ?? 14;
-      let chosenOpt = wheel.options[0];
+      let chosenOpt = effectiveOptions[0];
       let found = false;
 
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
-        const idx = pickWeightedIndex(wheel.options, exclude);
-        const opt = wheel.options[idx] || wheel.options[0];
+        const idx = pickWeightedIndex(effectiveOptions, exclude);
+        const opt = effectiveOptions[idx] || effectiveOptions[0];
         const vio = autoReroll
           ? checkRerollConstraint(wheel, opt.label, records, registry)
           : { violated: false };
@@ -386,12 +429,12 @@ export function runInstantPipeline(opts: {
       }
 
       if (!found) {
-        const valid = wheel.options.find(
+        const valid = effectiveOptions.find(
           (o) =>
             (!wheel.rule?.uniqueDraws || !pickedLabels.includes(o.label)) &&
             !checkRerollConstraint(wheel, o.label, records, registry).violated
         );
-        chosenOpt = valid || wheel.options[0];
+        chosenOpt = valid || effectiveOptions[0];
       }
 
       pickedLabels.push(chosenOpt.label);

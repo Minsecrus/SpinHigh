@@ -18,6 +18,7 @@ import type {
   SoundPackPlugin,
   WeightPresetPlugin,
   WheelDefinition,
+  WheelOption,
   WheelPackPlugin,
 } from '../core/types';
 import { computeSectorArcs, formatPercent } from '../core/weights';
@@ -34,6 +35,8 @@ interface QuickWeightSheetProps {
   onOpenFullEditor: () => void;
   onRestorePreset?: (wheelId: string) => void;
   isPreset: boolean;
+  effectiveOptions?: WheelOption[];
+  linkageReason?: string;
 }
 
 export function QuickWeightSheet({
@@ -47,9 +50,19 @@ export function QuickWeightSheet({
   onOpenFullEditor,
   onRestorePreset,
   isPreset,
+  effectiveOptions,
+  linkageReason,
 }: QuickWeightSheetProps) {
   if (!open) return null;
-  const arcs = computeSectorArcs(wheel.options);
+  const displayOpts =
+    effectiveOptions && effectiveOptions.length > 0 ? effectiveOptions : wheel.options;
+  const arcPctById = new Map<string, number>();
+  for (const a of computeSectorArcs(displayOpts)) {
+    arcPctById.set(a.option.id, a.percent);
+  }
+  const hasEffectiveSubset = Boolean(
+    effectiveOptions && effectiveOptions.length > 0 && effectiveOptions.length < wheel.options.length
+  );
   const maxW = Math.max(30, ...wheel.options.map((o) => o.weight || 1));
   const sliderMax = Math.ceil(maxW * 1.45);
 
@@ -104,6 +117,10 @@ export function QuickWeightSheet({
           </div>
         </div>
 
+        {linkageReason && (
+          <p className="qw-linkage-note">{linkageReason} · 数值为基础权重，百分比为当前联动概率</p>
+        )}
+
         <div className="quick-preset-strip">
           {weightPresets.slice(0, 5).map((p) => (
             <button
@@ -117,10 +134,16 @@ export function QuickWeightSheet({
         </div>
 
         <div className="quick-weight-list">
-          {wheel.options.map((opt, idx) => {
-            const pct = arcs[idx]?.percent ?? 0;
+          {wheel.options.map((opt) => {
+            const excluded = hasEffectiveSubset && !arcPctById.has(opt.id);
+            const pct = arcPctById.get(opt.id) ?? 0;
             return (
-              <div key={opt.id} className="qw-row">
+              <div
+                key={opt.id}
+                className="qw-row"
+                style={excluded ? { opacity: 0.42 } : undefined}
+                title={excluded ? '当前前置条件下已自动排除' : undefined}
+              >
                 <i className="qw-dot" style={{ background: opt.color }} />
                 <span className="qw-label" title={opt.label}>
                   {opt.label}
@@ -306,6 +329,15 @@ export function SettingsModal({
                 className="ios-switch is-sm"
                 checked={settings.autoRecordManualSpin}
                 onChange={(e) => onUpdate({ autoRecordManualSpin: e.target.checked })}
+              />
+            </label>
+            <label className="setting-row">
+              <strong>动态权重联动</strong>
+              <input
+                type="checkbox"
+                className="ios-switch is-sm"
+                checked={settings.dynamicWeightLinkage}
+                onChange={(e) => onUpdate({ dynamicWeightLinkage: e.target.checked })}
               />
             </label>
             <label className="setting-row">

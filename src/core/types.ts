@@ -169,6 +169,7 @@ export interface AppSettings {
   pipelineAutoReroll: boolean;
   pipelineSkipCompleted: boolean;
   autoRecordManualSpin: boolean;
+  dynamicWeightLinkage: boolean;
   confettiOnRare: boolean;
   desktopPhoneFrame: boolean;
 }
@@ -306,6 +307,14 @@ export interface ProfileWidgetContext {
   records: Record<string, SpinRecord>;
 }
 
+export interface DynamicWeightResult {
+  options: WheelOption[];
+  /** Optional labels excluded at pick time (e.g. antonym conflicts across multi-draws) */
+  excludeLabels?: string[];
+  /** Optional concise description of active linkage (e.g. "按一模 580 分联动") */
+  reason?: string;
+}
+
 /**
  * First-class Theme / Scenario Pack Plugin (e.g., "创造一个高中生", "修仙人生", "日常小决定",
  * or any user-imported `.pack.json`!).
@@ -331,6 +340,12 @@ export interface WheelPackPlugin {
   createWheels: () => WheelDefinition[];
   /** Optional safe migration invoked once when cached pack version differs from plugin.version */
   migrateWheels?: (saved: WheelDefinition[], fromVersion: string | null) => WheelDefinition[];
+  /** Optional pure runtime weight modifier linking a wheel's sector weights to prior records */
+  resolveDynamicWeights?: (ctx: {
+    wheel: WheelDefinition;
+    records: Record<string, SpinRecord>;
+    currentPicks?: string[];
+  }) => DynamicWeightResult | null;
   /** Optional pack-scoped rule evaluators (auto-registered when pack is registered) */
   ruleEvaluators?: RuleEvaluatorPlugin[];
   /** Optional pack-scoped reroll constraints (auto-registered when pack is registered) */
@@ -419,6 +434,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   pipelineAutoReroll: true,
   pipelineSkipCompleted: true,
   autoRecordManualSpin: true,
+  dynamicWeightLinkage: true,
   confettiOnRare: true,
   desktopPhoneFrame: true,
 };

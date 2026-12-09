@@ -7,6 +7,7 @@ import {
   createEmptySession,
   getWheelPrereqStatus,
   resolveDrawCount,
+  resolveEffectiveWheelOptions,
   runInstantPipeline,
   shouldRunWheel,
 } from './pipelineEngine';
@@ -196,6 +197,16 @@ export function useSpinPipeline({
     () => wheels.find((w) => w.id === activeWheelId) || wheels[0],
     [wheels, activeWheelId]
   );
+
+  const effectiveWheelInfo = useMemo(() => {
+    if (!activeWheel) return { options: [], reason: undefined as string | undefined };
+    return resolveEffectiveWheelOptions(
+      activePack,
+      activeWheel,
+      session.records,
+      settings.dynamicWeightLinkage
+    );
+  }, [activePack, activeWheel, session.records, settings.dynamicWeightLinkage]);
 
   useEffect(() => {
     if (activeWheel && activeWheel.id !== activeWheelId) {
@@ -455,23 +466,33 @@ export function useSpinPipeline({
     const curRec = sessionRef.current.records[activeWheel.id];
     const reqDraws = resolveDrawCount(activeWheel, sessionRef.current.records);
     const exclude = new Set<string>();
+    const isMidMulti =
+      Boolean(curRec && !curRec.skipped && curRec.results.length > 0 && curRec.results.length < reqDraws);
+    const currentPicks = isMidMulti && curRec ? curRec.results : [];
 
-    if (
-      activeWheel.rule?.uniqueDraws &&
-      curRec &&
-      !curRec.skipped &&
-      curRec.results.length > 0 &&
-      curRec.results.length < reqDraws
-    ) {
+    const effRes = resolveEffectiveWheelOptions(
+      packRef.current,
+      activeWheel,
+      sessionRef.current.records,
+      settingsRef.current.dynamicWeightLinkage,
+      currentPicks
+    );
+    const optCount = effRes.options.length;
+
+    if (activeWheel.rule?.uniqueDraws && isMidMulti && curRec) {
       curRec.results.forEach((r) => exclude.add(r));
     } else if (settingsRef.current.noRepeatSession) {
       (sessionExcludes[activeWheel.id] || []).forEach((r) => exclude.add(r));
     }
+    if (effRes.excludeLabels) {
+      for (const lbl of effRes.excludeLabels) {
+        if (exclude.size + 1 < optCount) exclude.add(lbl);
+      }
+    }
 
     const res = await wheelRef.current?.spin({
       durationMs: settingsRef.current.spinDurationMs,
-      excludeLabels:
-        exclude.size > 0 && exclude.size < activeWheel.options.length ? exclude : undefined,
+      excludeLabels: exclude.size > 0 && exclude.size < optCount ? exclude : undefined,
     });
     if (!res) return;
 
@@ -657,11 +678,26 @@ export function useSpinPipeline({
           let accepted: { label: string; color: string; percent: number } | null = null;
           const invalidCache = new Set<string>();
 
+          const curPicks = sessionRef.current.records[wheel.id]?.results ?? [];
+          const effRes = resolveEffectiveWheelOptions(
+            packRef.current,
+            wheel,
+            sessionRef.current.records,
+            settingsRef.current.dynamicWeightLinkage,
+            curPicks
+          );
+          const optCount = effRes.options.length;
+
           for (let attempt = 0; attempt <= maxRetries; attempt++) {
             if (pipeTokenRef.current !== token) return;
             const exclude = new Set<string>();
             if (wheel.rule?.uniqueDraws) {
-              (sessionRef.current.records[wheel.id]?.results ?? []).forEach((x) => exclude.add(x));
+              curPicks.forEach((x) => exclude.add(x));
+            }
+            if (effRes.excludeLabels) {
+              for (const lbl of effRes.excludeLabels) {
+                if (exclude.size + 1 < optCount) exclude.add(lbl);
+              }
             }
             if (attempt >= 3) {
               invalidCache.forEach((x) => exclude.add(x));
@@ -673,7 +709,7 @@ export function useSpinPipeline({
               minTurns: curSpeed.minTurns,
               maxTurns: curSpeed.maxTurns,
               excludeLabels:
-                exclude.size > 0 && exclude.size < wheel.options.length ? exclude : undefined,
+                exclude.size > 0 && exclude.size < optCount ? exclude : undefined,
             });
             if (!result || pipeTokenRef.current !== token) return;
 
@@ -786,6 +822,7 @@ export function useSpinPipeline({
       baseSession,
       registry,
       autoReroll: settingsRef.current.pipelineAutoReroll,
+      dynamicWeightLinkage: settingsRef.current.dynamicWeightLinkage,
     });
 
     sessionRef.current = finished;
@@ -990,6 +1027,8 @@ export function useSpinPipeline({
     updateSettings,
     wheels,
     activeWheel,
+    activeWheelOptions: effectiveWheelInfo.options,
+    activeLinkageReason: effectiveWheelInfo.reason,
     activeWheelId,
     session,
     savedSessions,

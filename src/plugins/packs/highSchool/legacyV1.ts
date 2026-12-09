@@ -195,75 +195,115 @@ function sameWeights(a: number[], b: number[]): boolean {
   return true;
 }
 
+const PROVINCE_WHEEL_IDS = new Set([
+  'province',
+  'admit_province',
+  'repeat_admit_province',
+]);
+const NON_GAOKAO_REGIONS = new Set(['香港', '澳门', '台湾']);
+
 /**
- * Lossless migration from v1.0.0 (or unversioned cache) to v1.1.0:
- * - Updates titles, option labels, and badges ONLY when untouched since v1.0.0.
- * - Updates weights & weightNote ONLY when the wheel's entire weight vector still matches v1.0.0.
+ * Lossless migration from v1.0.0 / v1.1.0 (or unversioned cache) to v1.2.0:
+ * - v1.0.0 -> v1.1.0: updates untouched titles, option labels, badges, and weights.
+ * - v1.1.0 -> v1.2.0: removes non-Gaokao regions (香港/澳门/台湾) from the 3 province wheels.
  * - Leaves all user-customized titles, options, weights, and custom wheels untouched.
  */
-export function migrateHighSchoolWheelsV1(saved: WheelDefinition[]): WheelDefinition[] {
+export function migrateHighSchoolWheelsV1(
+  saved: WheelDefinition[],
+  fromVersion: string | null = null
+): WheelDefinition[] {
   const freshMap = new Map<string, WheelDefinition>();
   for (const fw of buildHighSchoolWheels()) {
     freshMap.set(fw.id, fw);
   }
 
+  const runV1ToV11 = fromVersion === null || fromVersion === '1.0.0';
+
   return saved.map((w) => {
     const fresh = freshMap.get(w.id);
     if (!fresh) return w;
 
-    const oldTitle = V1_TITLES[w.id];
-    const nextTitle = oldTitle && w.title === oldTitle ? fresh.title : w.title;
+    let cur = w;
 
-    const oldBadge = V1_BADGES[w.id];
-    const nextRule =
-      oldBadge && w.rule?.badge === oldBadge
-        ? { ...w.rule, badge: fresh.rule?.badge }
-        : w.rule;
+    if (runV1ToV11) {
+      const oldTitle = V1_TITLES[cur.id];
+      const nextTitle = oldTitle && cur.title === oldTitle ? fresh.title : cur.title;
 
-    const oldLabels = V1_OPTION_LABELS[w.id];
-    const oldWeights = V1_WEIGHTS[w.id];
-    const canSyncWeights =
-      Boolean(oldWeights) &&
-      w.options.length === fresh.options.length &&
-      sameWeights(
-        w.options.map((o) => o.weight),
-        oldWeights!
-      );
+      const oldBadge = V1_BADGES[cur.id];
+      const nextRule =
+        oldBadge && cur.rule?.badge === oldBadge
+          ? { ...cur.rule, badge: fresh.rule?.badge }
+          : cur.rule;
 
-    let optionsChanged = false;
-    const nextOptions = w.options.map((opt, idx) => {
-      const fOpt = fresh.options[idx];
-      if (!fOpt) return opt;
-      const nextLabel =
-        oldLabels && opt.label === oldLabels[idx] ? fOpt.label : opt.label;
-      const nextWeight = canSyncWeights ? fOpt.weight : opt.weight;
-      if (nextLabel !== opt.label || nextWeight !== opt.weight) {
-        optionsChanged = true;
-        return { ...opt, label: nextLabel, weight: nextWeight };
+      const oldLabels = V1_OPTION_LABELS[cur.id];
+      const oldWeights = V1_WEIGHTS[cur.id];
+      const canSyncWeights =
+        Boolean(oldWeights) &&
+        cur.options.length === fresh.options.length &&
+        sameWeights(
+          cur.options.map((o) => o.weight),
+          oldWeights!
+        );
+
+      let optionsChanged = false;
+      const nextOptions = cur.options.map((opt, idx) => {
+        const fOpt = fresh.options[idx];
+        if (!fOpt) return opt;
+        const nextLabel =
+          oldLabels && opt.label === oldLabels[idx] ? fOpt.label : opt.label;
+        const nextWeight = canSyncWeights ? fOpt.weight : opt.weight;
+        if (nextLabel !== opt.label || nextWeight !== opt.weight) {
+          optionsChanged = true;
+          return { ...opt, label: nextLabel, weight: nextWeight };
+        }
+        return opt;
+      });
+
+      const nextWeightNote =
+        canSyncWeights || (!oldWeights && fresh.weightNote)
+          ? fresh.weightNote
+          : cur.weightNote;
+
+      if (
+        nextTitle !== cur.title ||
+        nextRule !== cur.rule ||
+        optionsChanged ||
+        nextWeightNote !== cur.weightNote
+      ) {
+        cur = {
+          ...cur,
+          title: nextTitle,
+          rule: nextRule,
+          options: optionsChanged ? nextOptions : cur.options,
+          weightNote: nextWeightNote,
+        };
       }
-      return opt;
-    });
-
-    const nextWeightNote =
-      canSyncWeights || (!oldWeights && fresh.weightNote)
-        ? fresh.weightNote
-        : w.weightNote;
-
-    if (
-      nextTitle === w.title &&
-      nextRule === w.rule &&
-      !optionsChanged &&
-      nextWeightNote === w.weightNote
-    ) {
-      return w;
     }
 
-    return {
-      ...w,
-      title: nextTitle,
-      rule: nextRule,
-      options: optionsChanged ? nextOptions : w.options,
-      weightNote: nextWeightNote,
-    };
+    // v1.1.0 -> v1.2.0: drop 香港 / 澳门 / 台湾 from the 3 province wheels
+    if (PROVINCE_WHEEL_IDS.has(cur.id)) {
+      const filtered = cur.options.filter((o) => !NON_GAOKAO_REGIONS.has(o.label.trim()));
+      if (filtered.length !== cur.options.length) {
+        cur = {
+          ...cur,
+          options: filtered,
+          weightNote: fresh.weightNote,
+        };
+      }
+    }
+
+    // v1.2.0 -> v1.3.0: add skip conditions on family_relation (孤儿) & math_accuracy (0 道题)
+    if (
+      (cur.id === 'family_relation' || cur.id === 'math_accuracy') &&
+      (!cur.rule?.conditions || cur.rule.conditions.length === 0) &&
+      fresh.rule?.conditions
+    ) {
+      cur = {
+        ...cur,
+        rule: { ...(cur.rule || {}), conditions: fresh.rule.conditions },
+      };
+    }
+
+    return cur;
   });
 }

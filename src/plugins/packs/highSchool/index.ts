@@ -5,15 +5,16 @@ import { HIGH_SCHOOL_CATEGORIES } from './categories';
 import { HIGH_SCHOOL_CONSTRAINTS, HIGH_SCHOOL_RULE_EVALUATORS } from './rules';
 import { buildHighSchoolWidgets, computeHighSchoolArchetype } from './archetype';
 import { migrateHighSchoolWheelsV1 } from './legacyV1';
+import { resolveHighSchoolDynamicWeights } from './linkage';
 import { buildHighSchoolWheels } from './wheels';
 
 export const highSchoolPack: WheelPackPlugin = {
   id: 'high-school',
   name: '创造一个高中生',
   subtitle: '统计数据校准版 · 104 联动转盘',
-  description: '完整收录 104 个联动转盘 (1003 个选项)，结合卫健委体质标准、人口普查、新高考选科与一分一段表校准权重，保留 3+1+2 / 3+3 分流、作息重抽与分数走势。',
+  description: '完整收录 104 个联动转盘 (994 个选项)，结合卫健委体质标准、人口普查、新高考选科与一分一段表校准权重，保留 3+1+2 / 3+3 分流、作息重抽与分数走势。',
   badge: '数据校准',
-  version: '1.1.0',
+  version: '1.3.0',
   author: 'SpinHigh',
   accentColor: '#E53F52',
   mode: 'pipeline',
@@ -21,6 +22,7 @@ export const highSchoolPack: WheelPackPlugin = {
   categories: HIGH_SCHOOL_CATEGORIES,
   createWheels: buildHighSchoolWheels,
   migrateWheels: migrateHighSchoolWheelsV1,
+  resolveDynamicWeights: resolveHighSchoolDynamicWeights,
   ruleEvaluators: HIGH_SCHOOL_RULE_EVALUATORS,
   constraints: HIGH_SCHOOL_CONSTRAINTS,
   computeArchetype: computeHighSchoolArchetype,
