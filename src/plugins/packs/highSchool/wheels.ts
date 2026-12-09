@@ -40,15 +40,26 @@ const PROVINCES_31: string[] = [
 /** Provinces using 3+3 New Gaokao mode */
 const PROVINCES_33: string[] = ['北京', '天津', '上海', '浙江', '山东', '海南'];
 
-/** Bell-curve 7-tier weights (sum = 50: 2% / 8% / 20% / 36% / 22% / 10% / 2%) */
-const TIER_7_BELL: Array<[string, number]> = [
+/** Original video 7-tier weights (sum = 19: SSS 5.3%, S~E each 15.8%) for dramatic character traits */
+const TIER_7_VIDEO: Array<[string, number]> = [
   ['SSS', 1],
-  ['S', 4],
-  ['A', 10],
-  ['B', 18],
-  ['C', 11],
-  ['D', 5],
-  ['E', 1],
+  ['S', 3],
+  ['A', 3],
+  ['B', 3],
+  ['C', 3],
+  ['D', 3],
+  ['E', 3],
+];
+
+/** Light bell-curve 7-tier weights (sum = 22: 4.5% / 13.6% / 18.2% / 22.7% / 18.2% / 13.6% / 9.1%) */
+const TIER_7_LIGHT_BELL: Array<[string, number]> = [
+  ['SSS', 1],
+  ['S', 3],
+  ['A', 4],
+  ['B', 5],
+  ['C', 4],
+  ['D', 3],
+  ['E', 2],
 ];
 
 const SUBJECTS_9: string[] = [
@@ -254,9 +265,9 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'appearance',
       '外貌',
       'basic',
-      TIER_7_BELL,
+      TIER_7_LIGHT_BELL,
       undefined,
-      '正态 7 档钟形分布：SSS 2% / S 8% / A 20% / B 36% / C 22% / D 10% / E 2%'
+      '轻钟形 7 档分布 (1:3:4:5:4:3:2)：兼顾真实感与角色戏剧性 (SSS 4.5%)'
     ),
 
     // ===== 2. 家庭背景 =====
@@ -314,26 +325,26 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       [
         ['SSS (请输入文本)', 1],
         ['S (富甲一方)', 3],
-        ['A (小有资产)', 11],
-        ['B (平凡小康)', 40],
-        ['C (生活拮据)', 28],
-        ['D (家徒四壁)', 12],
-        ['E (负债累累)', 5],
+        ['A (小有资产)', 4],
+        ['B (平凡小康)', 5],
+        ['C (生活拮据)', 4],
+        ['D (家徒四壁)', 3],
+        ['E (负债累累)', 2],
       ],
       undefined,
-      '居民收入右偏金字塔分布：B/C 合计 68%，顶层 SSS 1% / S 3%'
+      '轻钟形 7 档分布 (1:3:4:5:4:3:2)：B 22.7%，SSS 4.5% / S 13.6% / E 9.1%'
     ),
     w(
       'family_relation',
       '家庭关系',
       'family',
       [
-        ['SSS (神仙家庭)', 2],
-        ['S (和谐友爱)', 7],
-        ['A (寻常温馨)', 16],
-        ['B (小有争执)', 13],
-        ['C (冷漠疏离)', 6],
-        ['D (冲突紧张)', 4],
+        ['SSS (神仙家庭)', 1],
+        ['S (和谐友爱)', 3],
+        ['A (寻常温馨)', 4],
+        ['B (小有争执)', 5],
+        ['C (冷漠疏离)', 4],
+        ['D (冲突紧张)', 3],
         ['E (水火不容)', 2],
       ],
       {
@@ -346,7 +357,7 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           },
         ],
       },
-      '温和偏正分布：寻常温馨与小有争执占 58%，两极各 4%'
+      '轻钟形 7 档分布 (1:3:4:5:4:3:2)：SSS 4.5% / B 22.7% / E 9.1%'
     ),
 
     // ===== 3. 天赋性格 =====
@@ -354,33 +365,33 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'iq',
       '智商',
       'talent',
-      TIER_7_BELL,
+      TIER_7_VIDEO,
       undefined,
-      '正态 7 档钟形分布：SSS 2% / S 8% / A 20% / B 36% / C 22% / D 10% / E 2%'
+      '原视频权重 (1:3:3:3:3:3:3)：SSS 5.3%，S~E 各 15.8%'
     ),
     w(
       'eq',
       '情商',
       'talent',
-      TIER_7_BELL,
+      TIER_7_VIDEO,
       undefined,
-      '正态 7 档钟形分布：SSS 2% / S 8% / A 20% / B 36% / C 22% / D 10% / E 2%'
+      '原视频权重 (1:3:3:3:3:3:3)：SSS 5.3%，S~E 各 15.8%'
     ),
     w(
       'memory',
       '记忆力',
       'talent',
-      TIER_7_BELL,
+      TIER_7_VIDEO,
       undefined,
-      '正态 7 档钟形分布：SSS 2% / S 8% / A 20% / B 36% / C 22% / D 10% / E 2%'
+      '原视频权重 (1:3:3:3:3:3:3)：SSS 5.3%，S~E 各 15.8%'
     ),
     w(
       'expression',
       '表达能力',
       'talent',
-      TIER_7_BELL,
+      TIER_7_VIDEO,
       undefined,
-      '正态 7 档钟形分布：SSS 2% / S 8% / A 20% / B 36% / C 22% / D 10% / E 2%'
+      '原视频权重 (1:3:3:3:3:3:3)：SSS 5.3%，S~E 各 15.8%'
     ),
     w(
       'physique',
@@ -388,15 +399,15 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'talent',
       [
         ['SSS (铁人)', 1],
-        ['S (强壮)', 6],
-        ['A (健康)', 19],
-        ['B (偶有小病)', 14],
-        ['C (弱不禁风)', 6],
+        ['S (强壮)', 3],
+        ['A (健康)', 3],
+        ['B (偶有小病)', 3],
+        ['C (弱不禁风)', 3],
         ['D (医院常客)', 3],
-        ['E (病痛缠身)', 1],
+        ['E (病痛缠身)', 3],
       ],
       undefined,
-      '青少年体质分布：健康/偶有小病占 66%，极强与重病各 2%'
+      '原视频权重 (1:3:3:3:3:3:3)：SSS 5.3%，S~E 各 15.8%'
     ),
     w(
       'emotion_traits',

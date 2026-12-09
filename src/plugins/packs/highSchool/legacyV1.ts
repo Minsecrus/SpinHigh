@@ -202,6 +202,18 @@ const PROVINCE_WHEEL_IDS = new Set([
 ]);
 const NON_GAOKAO_REGIONS = new Set(['香港', '澳门', '台湾']);
 
+/** Exact v1.1.0–v1.3.0 tight-bell weights relaxed in v1.4.0 for better character-roll fun */
+const V11_TIGHT_TIER_WEIGHTS: Record<string, number[]> = {
+  appearance: [1, 4, 10, 18, 11, 5, 1],
+  economy: [1, 3, 11, 40, 28, 12, 5],
+  family_relation: [2, 7, 16, 13, 6, 4, 2],
+  iq: [1, 4, 10, 18, 11, 5, 1],
+  eq: [1, 4, 10, 18, 11, 5, 1],
+  memory: [1, 4, 10, 18, 11, 5, 1],
+  expression: [1, 4, 10, 18, 11, 5, 1],
+  physique: [1, 6, 19, 14, 6, 3, 1],
+};
+
 /**
  * Lossless migration from v1.0.0 / v1.1.0 (or unversioned cache) to v1.2.0:
  * - v1.0.0 -> v1.1.0: updates untouched titles, option labels, badges, and weights.
@@ -301,6 +313,23 @@ export function migrateHighSchoolWheelsV1(
       cur = {
         ...cur,
         rule: { ...(cur.rule || {}), conditions: fresh.rule.conditions },
+      };
+    }
+
+    // v1.3.0 -> v1.4.0: restore video weights on talents & light bell on appearance/economy/family_relation
+    const prevTight = V11_TIGHT_TIER_WEIGHTS[cur.id];
+    if (
+      prevTight &&
+      cur.options.length === fresh.options.length &&
+      sameWeights(
+        cur.options.map((o) => o.weight),
+        prevTight
+      )
+    ) {
+      cur = {
+        ...cur,
+        options: cur.options.map((opt, idx) => ({ ...opt, weight: fresh.options[idx].weight })),
+        weightNote: fresh.weightNote,
       };
     }
 
