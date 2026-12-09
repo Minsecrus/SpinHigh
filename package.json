@@ -1,0 +1,25 @@
+{
+  "name": "spin-high",
+  "private": true,
+  "version": "1.0.0",
+  "license": "MIT",
+  "description": "青春转盘 SpinHigh — 高还原加权决策转盘、实时权重微调与可插拔自动化抽取流水线（内置「用转盘创造一个高中生」完整主题包）",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.5.2",
+    "typescript": "~5.8.3",
+    "vite": "^6.3.5"
+  }
+}
