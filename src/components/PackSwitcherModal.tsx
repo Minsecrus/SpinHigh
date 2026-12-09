@@ -67,9 +67,38 @@ export function PackSwitcherModal({
         <div className="sheet-handle" />
         <div className="sheet-header">
           <h3>主题包</h3>
-          <button className="icon-btn" onClick={onClose} aria-label="关闭">
-            <X size={19} />
-          </button>
+          <div className="icon-group">
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => fileRef.current?.click()}
+              title="导入 .pack.json 主题包"
+              aria-label="导入主题包"
+            >
+              <FileUp size={17} strokeWidth={1.75} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onExportCurrentPack}
+              title="导出当前主题包"
+              aria-label="导出主题包"
+            >
+              <Download size={17} strokeWidth={1.75} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={downloadTemplate}
+              title="下载示例 JSON 模板"
+              aria-label="下载模板"
+            >
+              <FileCode2 size={17} strokeWidth={1.75} />
+            </button>
+            <button className="icon-btn" onClick={onClose} aria-label="关闭">
+              <X size={18} strokeWidth={1.8} />
+            </button>
+          </div>
         </div>
 
         <div className="seg-pills is-two">
@@ -147,30 +176,6 @@ export function PackSwitcherModal({
                     </div>
                   );
                 })}
-              </div>
-
-              <div className="pack-io-bar">
-                <button
-                  type="button"
-                  className="pack-io-btn is-accent"
-                  onClick={() => fileRef.current?.click()}
-                >
-                  <FileUp size={13} /> 导入 JSON
-                </button>
-                <button
-                  type="button"
-                  className="pack-io-btn"
-                  onClick={onExportCurrentPack}
-                >
-                  <Download size={13} /> 导出
-                </button>
-                <button
-                  type="button"
-                  className="pack-io-btn"
-                  onClick={downloadTemplate}
-                >
-                  <FileCode2 size={13} /> 模板
-                </button>
               </div>
               <input
                 ref={fileRef}

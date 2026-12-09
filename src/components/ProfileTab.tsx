@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react';
 import {
   Check,
   Copy,
-  Download,
+  FileJson,
   History,
+  ImageDown,
   PenLine,
   RotateCcw,
   Trash2,
@@ -115,8 +116,8 @@ export function ProfileTab({
     <div className="subpage-container">
       <header className="subpage-header">
         <h1>档案</h1>
-        <button className="text-ghost-btn" onClick={onNewStudent}>
-          <UserPlus size={14} /> 新建
+        <button className="icon-btn" onClick={onNewStudent} title="新建档案" aria-label="新建档案">
+          <UserPlus size={18} strokeWidth={1.75} />
         </button>
       </header>
 
@@ -158,7 +159,7 @@ export function ProfileTab({
             <span className="profile-count-plain">{drawnCount} 项</span>
           </div>
 
-          <h2 className="profile-archetype-title">「{archetype.title}」</h2>
+          <h2 className="profile-archetype-title">{archetype.title}</h2>
           <p className="profile-archetype-sub">{archetype.summary}</p>
 
           {archetype.tags.length > 0 && (
@@ -172,24 +173,43 @@ export function ProfileTab({
           )}
 
           {drawnCount > 0 ? (
-            <div className="profile-export-bar">
+            <div className="icon-group is-soft" role="toolbar" aria-label="档案操作">
               <button
-                className="exp-btn is-primary"
+                className="ig-soft-btn"
                 onClick={() => exportSessionPng(pack, profile, wheels, paletteColors)}
+                title="导出 PNG 长图"
+                aria-label="导出 PNG 长图"
               >
-                <Download size={13} /> 导出长图
+                <ImageDown size={16} strokeWidth={1.75} />
               </button>
-              <button className="exp-btn" onClick={handleCopyMd}>
-                {copied ? <Check size={13} /> : <Copy size={13} />}
-                {copied ? '已复制' : '复制'}
+              <button
+                className="ig-soft-btn"
+                onClick={handleCopyMd}
+                title={copied ? '已复制' : '复制 Markdown 文案'}
+                aria-label="复制文案"
+              >
+                {copied ? <Check size={16} strokeWidth={1.9} /> : <Copy size={16} strokeWidth={1.75} />}
               </button>
-              <button className="exp-btn" onClick={handleExportJson}>
-                JSON
+              <button
+                className="ig-soft-btn"
+                onClick={handleExportJson}
+                title="导出 JSON"
+                aria-label="导出 JSON"
+              >
+                <FileJson size={16} strokeWidth={1.75} />
+              </button>
+              <button
+                className="ig-soft-btn"
+                onClick={onInstantGenerateAll}
+                title="一键重随"
+                aria-label="一键重随"
+              >
+                <Zap size={16} strokeWidth={1.75} />
               </button>
             </div>
           ) : (
-            <button className="pipe-primary-btn" onClick={onInstantGenerateAll}>
-              <Zap size={14} /> 一键瞬抽
+            <button className="spin-pill-btn is-sm" onClick={onInstantGenerateAll}>
+              <Zap size={15} strokeWidth={1.8} style={{ marginRight: 5 }} /> 一键瞬抽
             </button>
           )}
         </div>
@@ -368,7 +388,7 @@ function LineChartWidget({ widget }: { widget: LineChartWidgetData }) {
               y={c.y - 9}
               textAnchor="middle"
               fontSize="10"
-              fontWeight="700"
+              fontWeight="500"
               fill={accentColor}
             >
               {c.label}

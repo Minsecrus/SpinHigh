@@ -1,17 +1,15 @@
 import {
   CheckCircle2,
-  FastForward,
   Pause,
   Play,
+  RefreshCw,
   RotateCcw,
   SkipForward,
   SlidersHorizontal,
-  Sparkles,
+  Square,
   UserPlus,
+  UserRound,
   Zap,
-  Clock,
-  GitBranch,
-  RefreshCw,
 } from 'lucide-react';
 import { getCategoryDef } from '../core/registry';
 import type {
@@ -83,8 +81,8 @@ export function PipelineTab({
     <div className="subpage-container">
       <header className="subpage-header">
         <h1>流水线</h1>
-        <button className="text-ghost-btn" onClick={onNewStudent}>
-          <UserPlus size={14} /> 新建
+        <button className="icon-btn" onClick={onNewStudent} title="新建档案" aria-label="新建档案">
+          <UserPlus size={18} strokeWidth={1.75} />
         </button>
       </header>
 
@@ -95,7 +93,58 @@ export function PipelineTab({
             <span>/ {eligibleTotal}</span>
             {skippedCount > 0 && <em className="pipe-skip-inline">跳过 {skippedCount}</em>}
           </div>
-          <span className="pipe-pct-plain">{pct}%</span>
+
+          <div className="icon-group is-soft" role="toolbar" aria-label="流水线控制">
+            {!isRunning ? (
+              <>
+                <button
+                  className="ig-soft-btn is-accent"
+                  onClick={() => onStartAuto(true)}
+                  title={isFinished ? '重新连抽' : doneCount > 0 ? '继续连抽' : '自动连抽'}
+                  aria-label="自动连抽"
+                >
+                  <Play size={15} strokeWidth={1.9} />
+                </button>
+                <button
+                  className="ig-soft-btn"
+                  onClick={onInstantGenerateAll}
+                  title={isFinished ? '一键重随' : '一键瞬抽'}
+                  aria-label="一键瞬抽"
+                >
+                  <Zap size={15} strokeWidth={1.8} />
+                </button>
+                {isFinished && (
+                  <button
+                    className="ig-soft-btn"
+                    onClick={onOpenProfile}
+                    title={`查看${pack.entityLabel}档案`}
+                    aria-label="查看档案"
+                  >
+                    <UserRound size={15} strokeWidth={1.8} />
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <button
+                  className="ig-soft-btn"
+                  onClick={onPauseToggle}
+                  title={isPaused ? '继续' : '暂停'}
+                  aria-label={isPaused ? '继续' : '暂停'}
+                >
+                  {isPaused ? <Play size={15} strokeWidth={1.9} /> : <Pause size={15} strokeWidth={1.8} />}
+                </button>
+                <button
+                  className="ig-soft-btn is-accent"
+                  onClick={onStopAuto}
+                  title="停止"
+                  aria-label="停止"
+                >
+                  <Square size={13} fill="currentColor" />
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         <div className="pipe-progress-track">
@@ -107,37 +156,6 @@ export function PipelineTab({
             <RefreshCw size={12} />
             <span>{rerollToast}</span>
           </div>
-        )}
-
-        <div className="pipe-btn-grid">
-          {!isRunning ? (
-            <>
-              <button className="pipe-primary-btn" onClick={() => onStartAuto(true)}>
-                <Play size={14} fill="currentColor" />
-                {isFinished ? '重新连抽' : doneCount > 0 ? '继续连抽' : '自动连抽'}
-              </button>
-              <button className="pipe-secondary-btn" onClick={onInstantGenerateAll}>
-                <Zap size={14} />
-                {isFinished ? '一键重随' : '一键瞬抽'}
-              </button>
-            </>
-          ) : (
-            <>
-              <button className="pipe-primary-btn is-pause" onClick={onPauseToggle}>
-                {isPaused ? <Play size={14} fill="currentColor" /> : <Pause size={14} />}
-                {isPaused ? '继续' : '暂停'}
-              </button>
-              <button className="pipe-secondary-btn is-stop" onClick={onStopAuto}>
-                停止
-              </button>
-            </>
-          )}
-        </div>
-
-        {isFinished && (
-          <button className="pipe-finish-link" onClick={onOpenProfile}>
-            查看{pack.entityLabel}档案 →
-          </button>
         )}
 
         <div className="pipe-speed-pills">

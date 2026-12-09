@@ -221,9 +221,13 @@ export function WheelEditorModal({
             <ArrowLeft size={20} />
           </button>
           <h2>{isNew ? '新建转盘' : '编辑转盘'}</h2>
-          <button className="editor-save-btn" onClick={handleSave}>
-            <Check size={16} strokeWidth={2.5} />
-            保存
+          <button
+            className="icon-btn is-active"
+            onClick={handleSave}
+            title="保存"
+            aria-label="保存"
+          >
+            <Check size={20} strokeWidth={2} />
           </button>
         </header>
 
@@ -310,41 +314,49 @@ export function WheelEditorModal({
             )}
           </div>
 
-          <div className="editor-tools-row">
+          <div className="icon-group is-soft" role="toolbar" aria-label="编辑工具">
             <button
               type="button"
-              className={`cat-tab ${showPresets ? 'is-selected' : ''}`}
+              className={`ig-soft-btn ${showPresets ? 'is-accent' : ''}`}
               onClick={() => {
                 setShowPresets((s) => !s);
                 setShowPalettes(false);
               }}
+              title="权重分布预设"
+              aria-label="权重预设"
             >
-              <SlidersHorizontal size={13} /> 权重预设
+              <SlidersHorizontal size={15} strokeWidth={1.75} />
             </button>
             <button
               type="button"
-              className={`cat-tab ${showPalettes ? 'is-selected' : ''}`}
+              className={`ig-soft-btn ${showPalettes ? 'is-accent' : ''}`}
               onClick={() => {
                 setShowPalettes((s) => !s);
                 setShowPresets(false);
               }}
+              title="切换配色"
+              aria-label="配色"
             >
-              <Palette size={13} /> 配色
+              <Palette size={15} strokeWidth={1.75} />
             </button>
             <button
               type="button"
-              className={`cat-tab ${tab === 'bulk' ? 'is-selected' : ''}`}
+              className={`ig-soft-btn ${tab === 'bulk' ? 'is-accent' : ''}`}
               onClick={() => (tab === 'list' ? switchToBulk() : applyBulkAndReturn())}
+              title={tab === 'list' ? '批量文本编辑' : '返回逐项编辑'}
+              aria-label="批量编辑"
             >
-              <FileText size={13} /> {tab === 'list' ? '批量' : '逐项'}
+              <FileText size={15} strokeWidth={1.75} />
             </button>
             {canRestorePreset && onRestorePreset && (
               <button
                 type="button"
-                className="cat-tab"
+                className="ig-soft-btn"
                 onClick={handleRestore}
+                title="还原默认选项与权重"
+                aria-label="还原"
               >
-                <RotateCcw size={13} /> 还原
+                <RotateCcw size={15} strokeWidth={1.75} />
               </button>
             )}
           </div>

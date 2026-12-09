@@ -159,30 +159,31 @@ export function exportSessionPng(
   ctx.fill();
   ctx.shadowColor = 'transparent';
 
+  const EXPORT_FONT = '"Quicksand", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';
   const badgeText = `SpinHigh · ${pack.name}`;
-  ctx.font = '600 13px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+  ctx.font = `500 13px ${EXPORT_FONT}`;
   const badgeW = Math.min(340, ctx.measureText(badgeText).width + 26);
-  ctx.fillStyle = arch.accentColor + '18';
+  ctx.fillStyle = arch.accentColor + '16';
   drawRoundedRect(ctx, pad + 28, y + 26, badgeW, 30, 15);
   ctx.fill();
   ctx.fillStyle = arch.accentColor;
   ctx.fillText(badgeText, pad + 41, y + 46);
 
   ctx.fillStyle = '#111827';
-  ctx.font = '800 36px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+  ctx.font = `500 34px ${EXPORT_FONT}`;
   ctx.fillText(`「${arch.title}」`, pad + 24, y + 104);
 
   const titleW = ctx.measureText(`「${arch.title}」`).width;
   ctx.fillStyle = '#6B7280';
-  ctx.font = '500 16px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+  ctx.font = `400 16px ${EXPORT_FONT}`;
   ctx.fillText(session.name, pad + 34 + titleW, y + 102);
 
   ctx.fillStyle = '#4B5563';
-  ctx.font = '400 15px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+  ctx.font = `400 15px ${EXPORT_FONT}`;
   ctx.fillText(arch.summary.slice(0, 50), pad + 28, y + 138);
 
   let tx = pad + 28;
-  ctx.font = '500 13px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+  ctx.font = `400 13px ${EXPORT_FONT}`;
   for (const tag of arch.tags.slice(0, 6)) {
     const tw = ctx.measureText(tag).width + 22;
     if (tx + tw > W - pad - 24) break;
@@ -205,7 +206,7 @@ export function exportSessionPng(
     ctx.fill();
 
     ctx.fillStyle = '#111827';
-    ctx.font = '700 16px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+    ctx.font = `500 16px ${EXPORT_FONT}`;
     ctx.fillText(lineWidget.title, pad + 24, y + 32);
 
     const ptsRaw = lineWidget.points;
@@ -260,11 +261,11 @@ export function exportSessionPng(
 
       ctx.textAlign = 'center';
       ctx.fillStyle = strokeCol;
-      ctx.font = '700 13px system-ui, sans-serif';
+      ctx.font = `500 13px ${EXPORT_FONT}`;
       ctx.fillText(p.label, p.px, p.py - 12);
 
       ctx.fillStyle = '#6B7280';
-      ctx.font = '500 12px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+      ctx.font = `400 12px ${EXPORT_FONT}`;
       ctx.fillText(p.stage, p.px, gy1 + 22);
     });
     ctx.textAlign = 'left';
@@ -279,7 +280,7 @@ export function exportSessionPng(
     drawRoundedRect(ctx, pad, y, W - pad * 2, cardH, 18);
     ctx.fill();
 
-    ctx.font = '700 13px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+    ctx.font = `500 13px ${EXPORT_FONT}`;
     const pillW = Math.max(82, ctx.measureText(g.label).width + 28);
     ctx.fillStyle = g.bg;
     drawRoundedRect(ctx, pad + 20, y + 16, pillW, 26, 13);
@@ -306,11 +307,11 @@ export function exportSessionPng(
       ctx.fill();
 
       ctx.fillStyle = '#6B7280';
-      ctx.font = '500 12px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+      ctx.font = `400 12px ${EXPORT_FONT}`;
       ctx.fillText(item.title.slice(0, 14), bx + 26, iy + 20);
 
       ctx.fillStyle = '#111827';
-      ctx.font = '700 14px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+      ctx.font = `500 14px ${EXPORT_FONT}`;
       const valText = item.value.length > 22 ? item.value.slice(0, 21) + '…' : item.value;
       ctx.fillText(valText, bx + 26, iy + 39);
     });
@@ -319,7 +320,7 @@ export function exportSessionPng(
   }
 
   ctx.fillStyle = '#9CA3AF';
-  ctx.font = '500 13px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+  ctx.font = `400 13px ${EXPORT_FONT}`;
   ctx.textAlign = 'center';
   ctx.fillText(
     `青春转盘 SpinHigh · ${pack.name} · ${new Date(session.updatedAt).toLocaleDateString('zh-CN')}`,

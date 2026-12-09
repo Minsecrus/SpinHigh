@@ -5,13 +5,12 @@ import {
   FileUp,
   Gamepad2,
   Layers,
+  PenSquare,
+  Percent,
   Play,
   RotateCcw,
-  SlidersHorizontal,
-  Sparkles,
   UserPlus,
   Video,
-  Volume2,
   X,
 } from 'lucide-react';
 import type {
@@ -67,10 +66,41 @@ export function QuickWeightSheet({
       <div className="bottom-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
         <div className="sheet-header">
-          <h3>{wheel.title} · 权重</h3>
-          <button className="icon-btn" onClick={onClose} aria-label="关闭">
-            <X size={19} />
-          </button>
+          <h3 className="sheet-title-trim">{wheel.title}</h3>
+          <div className="icon-group">
+            <button
+              className={`icon-btn ${showWeightHints ? 'is-active' : ''}`}
+              onClick={() => onToggleHints(!showWeightHints)}
+              title={showWeightHints ? '隐藏扇区百分比' : '显示扇区百分比'}
+              aria-label="切换扇区百分比"
+            >
+              <Percent size={16} strokeWidth={1.8} />
+            </button>
+            {isPreset && onRestorePreset && (
+              <button
+                className="icon-btn"
+                onClick={() => onRestorePreset(wheel.id)}
+                title="还原默认权重"
+                aria-label="还原默认权重"
+              >
+                <RotateCcw size={16} strokeWidth={1.8} />
+              </button>
+            )}
+            <button
+              className="icon-btn"
+              onClick={() => {
+                onClose();
+                onOpenFullEditor();
+              }}
+              title="完整编辑"
+              aria-label="完整编辑"
+            >
+              <PenSquare size={16} strokeWidth={1.8} />
+            </button>
+            <button className="icon-btn" onClick={onClose} aria-label="关闭">
+              <X size={18} strokeWidth={1.8} />
+            </button>
+          </div>
         </div>
 
         <div className="quick-preset-strip">
@@ -83,22 +113,7 @@ export function QuickWeightSheet({
               {p.label.replace(/分布|均匀|阶梯|偏态/g, '')}
             </button>
           ))}
-          {isPreset && onRestorePreset && (
-            <button className="cat-tab is-accent" onClick={() => onRestorePreset(wheel.id)}>
-              还原
-            </button>
-          )}
         </div>
-
-        <label className="sheet-inline-toggle">
-          <span>显示百分比</span>
-          <input
-            type="checkbox"
-            className="ios-switch is-sm"
-            checked={showWeightHints}
-            onChange={(e) => onToggleHints(e.target.checked)}
-          />
-        </label>
 
         <div className="quick-weight-list">
           {wheel.options.map((opt, idx) => {
@@ -135,18 +150,6 @@ export function QuickWeightSheet({
               </div>
             );
           })}
-        </div>
-
-        <div className="sheet-footer">
-          <button
-            className="primary-soft-btn"
-            onClick={() => {
-              onClose();
-              onOpenFullEditor();
-            }}
-          >
-            <SlidersHorizontal size={14} /> 完整编辑
-          </button>
         </div>
       </div>
     </div>
@@ -371,71 +374,102 @@ export function MoreMenuSheet({
           </button>
         </div>
 
-        <div className="more-action-list">
+        <div className="more-icon-grid">
           <button
-            className="more-action-item"
+            className="more-grid-item"
             onClick={() => {
               onClose();
               onOpenPacks();
             }}
+            title={`${pack.name}（${packCount} 个主题包）`}
           >
-            <Layers size={17} />
-            <strong>主题包与插件</strong>
-            <span className="more-trailing">{pack.name} · {packCount}</span>
+            <span className="more-grid-ic">
+              <Layers size={19} strokeWidth={1.7} />
+            </span>
+            <span>主题包</span>
           </button>
           <button
-            className="more-action-item"
+            className="more-grid-item"
             onClick={() => {
               onClose();
               onOpenPipeline();
             }}
           >
-            <Play size={17} />
-            <strong>自动流水线</strong>
+            <span className="more-grid-ic">
+              <Play size={18} strokeWidth={1.7} />
+            </span>
+            <span>流水线</span>
           </button>
           <button
-            className="more-action-item"
+            className="more-grid-item"
             onClick={() => {
               onClose();
               onOpenProfile();
             }}
           >
-            <FileText size={17} />
-            <strong>{pack.entityLabel}档案</strong>
+            <span className="more-grid-ic">
+              <FileText size={19} strokeWidth={1.7} />
+            </span>
+            <span>档案</span>
           </button>
           <button
-            className="more-action-item"
+            className={`more-grid-item ${pureRecordMode ? 'is-active' : ''}`}
             onClick={() => {
               onTogglePureRecord();
               onClose();
             }}
           >
-            <Video size={17} />
-            <strong>{pureRecordMode ? '退出纯净模式' : '录屏纯净模式'}</strong>
+            <span className="more-grid-ic">
+              <Video size={19} strokeWidth={1.7} />
+            </span>
+            <span>{pureRecordMode ? '退出纯净' : '纯净模式'}</span>
           </button>
           <button
-            className="more-action-item"
+            className="more-grid-item"
             onClick={() => {
               onNewStudent();
               onClose();
             }}
           >
-            <UserPlus size={17} />
-            <strong>新建档案</strong>
+            <span className="more-grid-ic">
+              <UserPlus size={19} strokeWidth={1.7} />
+            </span>
+            <span>新建</span>
           </button>
           <button
-            className="more-action-item"
+            className="more-grid-item"
             onClick={() => {
               onExportPack();
               onClose();
             }}
           >
-            <Download size={17} />
-            <strong>导出主题包</strong>
+            <span className="more-grid-ic">
+              <Download size={19} strokeWidth={1.7} />
+            </span>
+            <span>导出</span>
           </button>
-          <button className="more-action-item" onClick={() => fileRef.current?.click()}>
-            <FileUp size={17} />
-            <strong>导入主题包</strong>
+          <button
+            className="more-grid-item"
+            onClick={() => fileRef.current?.click()}
+          >
+            <span className="more-grid-ic">
+              <FileUp size={19} strokeWidth={1.7} />
+            </span>
+            <span>导入</span>
+          </button>
+          <button
+            className="more-grid-item is-danger"
+            onClick={() => {
+              if (window.confirm(`恢复「${pack.name}」默认选项与权重？自定义转盘会保留。`)) {
+                onResetAllDefaults();
+                onClose();
+              }
+            }}
+          >
+            <span className="more-grid-ic">
+              <RotateCcw size={18} strokeWidth={1.7} />
+            </span>
+            <span>还原</span>
           </button>
           <input
             ref={fileRef}
@@ -451,18 +485,6 @@ export function MoreMenuSheet({
               e.target.value = '';
             }}
           />
-          <button
-            className="more-action-item is-danger"
-            onClick={() => {
-              if (window.confirm(`恢复「${pack.name}」默认选项与权重？自定义转盘会保留。`)) {
-                onResetAllDefaults();
-                onClose();
-              }
-            }}
-          >
-            <RotateCcw size={17} />
-            <strong>恢复默认权重</strong>
-          </button>
         </div>
       </div>
     </div>

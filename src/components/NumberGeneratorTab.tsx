@@ -105,13 +105,15 @@ export function NumberGeneratorTab({ settings, audio }: NumberGeneratorTabProps)
         <h1>随机数</h1>
         {history.length > 0 && (
           <button
-            className="text-ghost-btn"
+            className="icon-btn"
             onClick={() => {
               setHistory([]);
               setDisplayNums([]);
             }}
+            title="清空记录"
+            aria-label="清空记录"
           >
-            <RotateCcw size={14} /> 清空
+            <RotateCcw size={17} strokeWidth={1.75} />
           </button>
         )}
       </header>

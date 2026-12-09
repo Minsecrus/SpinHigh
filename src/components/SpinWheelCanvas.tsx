@@ -48,7 +48,7 @@ interface ConfettiParticle {
 }
 
 const FONT_STACK =
-  '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif';
+  '"Quicksand", "Noto Sans SC", "Source Han Sans SC", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif';
 
 /**
  * Split long label into up to 2 crisp radial lines if it contains parentheses or exceeds threshold.
@@ -285,7 +285,7 @@ export const SpinWheelCanvas = forwardRef<SpinWheelHandle, SpinWheelCanvasProps>
         ctx.rotate(mid);
 
         // Shrink font if longest line exceeds available radial length
-        const weight = fontSize < 10 ? 600 : 500;
+        const weight = fontSize < 10 ? 500 : 400;
         ctx.font = `${weight} ${fontSize.toFixed(1)}px ${FONT_STACK}`;
         let maxLineW = Math.max(...lines.map((l) => ctx.measureText(l).width));
         const maxAllowedW = radialAvail * 0.94;
@@ -342,7 +342,7 @@ export const SpinWheelCanvas = forwardRef<SpinWheelHandle, SpinWheelCanvasProps>
             arc.percent >= 10
               ? `${arc.percent.toFixed(0)}%`
               : `${arc.percent.toFixed(1)}%`;
-          ctx.font = `600 ${Math.max(8, Math.min(10.5, fontSize * 0.68)).toFixed(1)}px ${FONT_STACK}`;
+          ctx.font = `500 ${Math.max(8, Math.min(10.5, fontSize * 0.68)).toFixed(1)}px ${FONT_STACK}`;
           ctx.fillStyle = `rgba(255, 255, 255, ${shouldFade ? 0.35 : 0.82})`;
           ctx.fillText(pctStr, anchorX, startY + renderedLines.length * lineHeight + 1.5);
         }
@@ -450,6 +450,19 @@ export const SpinWheelCanvas = forwardRef<SpinWheelHandle, SpinWheelCanvasProps>
       }
       draw();
     }, [options, size, dimNonWinners, showWeightHints, draw]);
+
+    // Redraw once webfonts (Quicksand + Noto Sans SC) finish loading
+    useEffect(() => {
+      if (typeof document !== 'undefined' && 'fonts' in document) {
+        let active = true;
+        document.fonts.ready.then(() => {
+          if (active) draw();
+        });
+        return () => {
+          active = false;
+        };
+      }
+    }, [draw]);
 
     // Cleanup on unmount
     useEffect(() => cancelAll, [cancelAll]);

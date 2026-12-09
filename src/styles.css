@@ -17,8 +17,8 @@
   --shadow-phone: 0 24px 68px rgba(15, 23, 42, 0.12), 0 4px 16px rgba(15, 23, 42, 0.05);
   --radius-card: 14px;
   --radius-pill: 999px;
-  --font-sans: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC',
-    system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Quicksand', 'Noto Sans SC', 'Source Han Sans SC', 'Noto Sans CJK SC',
+    'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 
 *,
@@ -130,7 +130,7 @@ button:disabled {
 .aside-brand h1 {
   margin: 0;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--ink-primary);
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -177,7 +177,7 @@ button:disabled {
 
 .aside-meta-line strong {
   color: var(--ink-primary);
-  font-weight: 600;
+  font-weight: 500;
   font-size: 12.5px;
 }
 
@@ -251,7 +251,7 @@ button:disabled {
   height: 36px;
   border-radius: 999px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   background: #1a1d24;
   color: #ffffff;
   transition: background 0.15s, transform 0.12s;
@@ -446,7 +446,7 @@ button:disabled {
 }
 
 .live-result-text.is-winner {
-  font-weight: 600;
+  font-weight: 500;
   animation: resultPop 0.32s cubic-bezier(0.2, 1.35, 0.4, 1);
 }
 
@@ -472,7 +472,7 @@ button:disabled {
 
 .multi-pill {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   padding: 2px 8px;
   border-radius: 999px;
   background: #f4f5f7;
@@ -563,7 +563,7 @@ button:disabled {
   background: var(--bg-pill);
   color: var(--accent);
   font-size: 16.5px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.02em;
   display: inline-flex;
   align-items: center;
@@ -698,7 +698,7 @@ button:disabled {
 
 .tab-item.is-active {
   color: var(--accent);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .tab-badge {
@@ -712,7 +712,7 @@ button:disabled {
   background: var(--accent);
   color: #fff;
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -732,7 +732,7 @@ button:disabled {
 .num-23-icon span {
   color: #ffffff;
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 500;
   letter-spacing: -0.04em;
   line-height: 1;
 }
@@ -781,7 +781,7 @@ button:disabled {
 .list-drawer-title {
   margin: 0;
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-primary);
   display: inline-flex;
   align-items: center;
@@ -790,7 +790,7 @@ button:disabled {
 
 .list-title-count {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-muted);
   background: #f2f3f5;
   padding: 1px 7px;
@@ -872,13 +872,13 @@ button:disabled {
 .cat-chip.is-selected {
   background: var(--accent);
   color: #ffffff;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .cat-chip.is-sort {
   background: var(--accent-soft);
   color: var(--accent);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .list-drawer-scroll {
@@ -947,7 +947,7 @@ button:disabled {
 
 .cat-tab.is-selected {
   color: var(--ink-primary);
-  font-weight: 600;
+  font-weight: 500;
   border-bottom-color: var(--accent);
 }
 
@@ -972,7 +972,7 @@ button:disabled {
 .wheel-card-result-pill {
   max-width: 42%;
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: #15803d;
   background: #eaf8ee;
   padding: 2px 7px;
@@ -1061,7 +1061,7 @@ button:disabled {
 
 .confirm-del-btn {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   padding: 3px 8px;
   border-radius: 6px;
   background: var(--accent);
@@ -1144,7 +1144,7 @@ button:disabled {
 .editor-header h2 {
   margin: 0;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .editor-save-btn {
@@ -1154,7 +1154,7 @@ button:disabled {
   background: var(--accent);
   color: #fff;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1195,7 +1195,7 @@ button:disabled {
 .field-label {
   font-size: 11px;
   color: var(--ink-muted);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .text-input {
@@ -1216,7 +1216,7 @@ button:disabled {
 }
 
 .text-input.is-title {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .editor-inline-row {
@@ -1280,7 +1280,7 @@ button:disabled {
   height: 22px;
   border-radius: 6px;
   background: #f2f3f5;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .dynamic-rule-tag {
@@ -1289,7 +1289,7 @@ button:disabled {
   background: #fef3e7;
   padding: 2px 7px;
   border-radius: 6px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .editor-note-banner {
@@ -1322,7 +1322,7 @@ button:disabled {
   border: 1px solid #e6e8ee;
   color: var(--ink-secondary);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1519,7 +1519,7 @@ button:disabled {
   border: 1px solid #e4e6ec;
   background: #f9fafb;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   text-align: center;
   outline: none;
 }
@@ -1537,7 +1537,7 @@ button:disabled {
   width: 44px;
   text-align: right;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-secondary);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
@@ -1550,7 +1550,7 @@ button:disabled {
   background: #ffffff;
   color: var(--accent);
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 500;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1601,7 +1601,7 @@ button:disabled {
   background: var(--accent-soft);
   color: var(--accent);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1642,7 +1642,7 @@ button:disabled {
 .subpage-header h1 {
   margin: 0;
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .text-ghost-btn {
@@ -1692,7 +1692,7 @@ button:disabled {
 
 .pipe-hero-nums strong {
   font-size: 28px;
-  font-weight: 800;
+  font-weight: 500;
   color: var(--ink-primary);
   line-height: 1;
 }
@@ -1719,7 +1719,7 @@ button:disabled {
   background: var(--accent-soft);
   color: var(--accent);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 500;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1763,7 +1763,7 @@ button:disabled {
   background: var(--accent);
   color: #ffffff;
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1788,7 +1788,7 @@ button:disabled {
   background: #f2f3f5;
   color: var(--ink-primary);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1811,7 +1811,7 @@ button:disabled {
   background: linear-gradient(90deg, #fdecef, #eef2ff);
   color: var(--accent-deep);
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1830,7 +1830,7 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .pipe-speed-pills {
@@ -1846,7 +1846,7 @@ button:disabled {
   height: 29px;
   border-radius: 8px;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-secondary);
 }
 
@@ -1890,7 +1890,7 @@ button:disabled {
 .section-row-head h3 {
   margin: 0;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .section-row-hint {
@@ -1932,7 +1932,7 @@ button:disabled {
   background: #f2f3f5;
   color: var(--ink-muted);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1963,7 +1963,7 @@ button:disabled {
 
 .pipe-step-title {
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1972,7 +1972,7 @@ button:disabled {
 
 .pipe-cat-dot {
   font-size: 9.5px;
-  font-weight: 700;
+  font-weight: 500;
   padding: 1px 6px;
   border-radius: 999px;
   flex-shrink: 0;
@@ -1996,7 +1996,7 @@ button:disabled {
 
 .result-chip {
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 500;
   padding: 2px 7px;
   border-radius: 7px;
   background: #f9fafb;
@@ -2088,7 +2088,7 @@ button:disabled {
   align-items: center;
   gap: 5px;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-secondary);
 }
 
@@ -2111,7 +2111,7 @@ button:disabled {
 .profile-archetype-title {
   margin: 0;
   font-size: 26px;
-  font-weight: 800;
+  font-weight: 500;
   letter-spacing: -0.02em;
 }
 
@@ -2150,7 +2150,7 @@ button:disabled {
   background: #f2f3f5;
   color: var(--ink-primary);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2179,7 +2179,7 @@ button:disabled {
 
 .delta-badge {
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 500;
   padding: 2px 8px;
   border-radius: 999px;
 }
@@ -2232,7 +2232,7 @@ button:disabled {
 .subj-name {
   width: 32px;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-secondary);
   flex-shrink: 0;
 }
@@ -2279,7 +2279,7 @@ button:disabled {
   text-align: right;
   font-style: normal;
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: #64748b;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
@@ -2298,7 +2298,7 @@ button:disabled {
 
 .group-pill {
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 500;
   padding: 3px 10px;
   border-radius: 999px;
 }
@@ -2362,7 +2362,7 @@ button:disabled {
 
 .kv-value {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--ink-primary);
   line-height: 1.3;
   word-break: break-word;
@@ -2379,7 +2379,7 @@ button:disabled {
   align-items: center;
   gap: 5px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .archive-list {
@@ -2412,7 +2412,7 @@ button:disabled {
 
 .archive-arch {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .archive-main-btn small {
@@ -2436,7 +2436,7 @@ button:disabled {
 .num-big-placeholder,
 .num-big-value {
   font-size: 64px;
-  font-weight: 800;
+  font-weight: 500;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--ink-primary);
@@ -2465,7 +2465,7 @@ button:disabled {
   background: var(--accent-soft);
   color: var(--accent);
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2520,7 +2520,7 @@ button:disabled {
   background: #f8f9fb;
   text-align: center;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 500;
   outline: none;
 }
 
@@ -2586,7 +2586,7 @@ button:disabled {
   align-items: center;
   gap: 5px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--accent);
   background: var(--accent-soft);
   padding: 3px 9px;
@@ -2596,7 +2596,7 @@ button:disabled {
 .discover-hero h2 {
   margin: 0;
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .discover-hero p {
@@ -2614,7 +2614,7 @@ button:disabled {
 
 .discover-section-title {
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--ink-secondary);
   margin-top: 4px;
 }
@@ -2715,7 +2715,7 @@ button:disabled {
 .sheet-header h3 {
   margin: 0;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .sheet-sub {
@@ -2782,7 +2782,7 @@ button:disabled {
   width: 40px;
   text-align: right;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
@@ -2814,7 +2814,7 @@ button:disabled {
 .settings-group h4 {
   margin: 0;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--ink-muted);
   display: inline-flex;
   align-items: center;
@@ -2832,7 +2832,7 @@ button:disabled {
 .setting-row strong {
   display: block;
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .setting-row small {
@@ -2865,7 +2865,7 @@ button:disabled {
   height: 30px;
   border-radius: 7px;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-secondary);
 }
 
@@ -2923,7 +2923,7 @@ button:disabled {
 .more-action-item strong {
   display: block;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .more-action-item small {
@@ -3063,7 +3063,7 @@ button:disabled {
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
   color: var(--ink-primary);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   transition: border-color 0.15s, background 0.15s;
 }
 
@@ -3087,7 +3087,7 @@ button:disabled {
 
 .aside-pack-badge {
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--accent);
   background: var(--accent-soft);
   padding: 2px 7px;
@@ -3160,20 +3160,20 @@ button:disabled {
 
 .pack-title-wrap strong {
   font-size: 14.5px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--ink-primary);
 }
 
 .pack-badge {
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 500;
   padding: 1px 7px;
   border-radius: 999px;
 }
 
 .pack-active-pill {
   font-size: 10.5px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--accent);
   background: var(--accent-soft);
   padding: 2px 8px;
@@ -3214,7 +3214,7 @@ button:disabled {
   background: #f2f3f5;
   color: var(--ink-primary);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3266,7 +3266,7 @@ button:disabled {
 
 .plugin-item-top strong {
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .plugin-item-top code {
@@ -3321,7 +3321,7 @@ button:disabled {
 
 .pipe-pct-plain {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -3348,7 +3348,7 @@ button:disabled {
 
 .pipe-finish-link {
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--accent);
   text-align: center;
   padding: 2px 0;
@@ -3415,7 +3415,7 @@ button:disabled {
 .profile-archetype-title {
   color: var(--ink-primary);
   font-size: 24px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .profile-tag {
@@ -3443,7 +3443,7 @@ button:disabled {
 .group-heading {
   margin: 0;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--ink-primary);
 }
 
@@ -3465,13 +3465,13 @@ button:disabled {
 }
 
 .kv-value {
-  font-weight: 600;
+  font-weight: 500;
   font-size: 13.5px;
 }
 
 .delta-text {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
@@ -3578,7 +3578,7 @@ button:disabled {
 
 .pack-row-main strong {
   font-size: 14.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-primary);
 }
 
@@ -3627,4 +3627,422 @@ button:disabled {
 .discover-pack.is-active {
   border-color: var(--accent);
   background: #fff9fa;
+}
+
+/* ===== Typography, Icon Groups & Borderless Refinement ===== */
+body {
+  font-weight: 400;
+}
+
+strong,
+b,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: 500;
+}
+
+.live-result-text {
+  font-weight: 400;
+}
+
+.live-result-text.is-winner {
+  font-weight: 500;
+}
+
+.wheel-selector-pill,
+.wheel-card-title,
+.pipe-step-title,
+.setting-row strong,
+.pack-row-main strong,
+.aside-recent-row strong,
+.kv-value {
+  font-weight: 400;
+}
+
+.kv-value,
+.pack-row-main strong,
+.aside-brand h1,
+.profile-archetype-title,
+.spin-pill-btn {
+  font-weight: 500;
+}
+
+.num-big-value,
+.num-big-placeholder,
+.pipe-hero-nums strong {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.num-23-icon span {
+  font-weight: 600;
+  font-size: 9.5px;
+}
+
+/* Strip extraneous borders — rely on calm whitespace and subtle surface contrast */
+.aside-section,
+.aside-recent-row,
+.bottom-tabbar,
+.subpage-header,
+.list-drawer-header,
+.list-filter-strip,
+.editor-header,
+.pipe-toggles,
+.pipe-step-row,
+.profile-kv-item,
+.settings-group,
+.option-editor-row,
+.pack-row,
+.plugin-item-row,
+.text-input,
+.select-input,
+.weight-num-input,
+.num-inputs-row input,
+.bulk-editor-box textarea,
+.preset-card-btn,
+.palette-btn,
+.discover-pack,
+.cat-tab {
+  border: none !important;
+}
+
+/* Subtle bottom lift only for active wheel-list card (1:1 reference video) */
+.wheel-list-card.is-active {
+  border: 1.5px solid #d94662 !important;
+}
+
+.text-input,
+.select-input,
+.weight-num-input,
+.num-inputs-row input,
+.bulk-editor-box textarea {
+  background: #f3f4f6;
+}
+
+.text-input:focus,
+.select-input:focus,
+.weight-num-input:focus,
+.num-inputs-row input:focus,
+.bulk-editor-box textarea:focus,
+.opt-label-input:focus {
+  background: #eceef2;
+  outline: none;
+  border: none !important;
+}
+
+.inline-name-form input {
+  border: none;
+  background: #f2f3f5;
+  padding: 3px 8px;
+}
+
+.preset-card-btn,
+.palette-btn,
+.discover-pack {
+  background: #f6f7f9;
+}
+
+.preset-card-btn:hover,
+.palette-btn:hover,
+.discover-pack:hover {
+  background: #eef0f4;
+}
+
+.palette-btn.is-on,
+.discover-pack.is-active {
+  background: #fdecef;
+  color: var(--accent);
+}
+
+.cat-tab {
+  padding: 0 9px;
+  border-radius: 999px;
+  font-weight: 400;
+}
+
+.cat-tab.is-selected {
+  background: #f2f3f5;
+  color: var(--ink-primary);
+  font-weight: 500;
+}
+
+/* Airy spacing replaces removed borders */
+.aside-section {
+  padding-top: 4px;
+  gap: 10px;
+}
+
+.aside-recent-row {
+  padding: 5px 6px;
+  margin: 0 -6px;
+  border-radius: 8px;
+  transition: background 0.14s;
+}
+
+.aside-recent-row:hover {
+  background: rgba(15, 23, 42, 0.035);
+}
+
+.pipe-step-row {
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+
+.pipe-step-group {
+  padding: 6px;
+}
+
+.profile-kv-grid {
+  gap: 12px 18px;
+}
+
+.profile-kv-item {
+  padding: 4px 6px;
+  margin: 0 -6px;
+  border-radius: 8px;
+}
+
+.profile-kv-item:hover {
+  background: #f6f7f9;
+}
+
+.pack-row {
+  padding: 11px 10px;
+  margin: 0 -6px;
+  border-radius: 11px;
+  transition: background 0.14s;
+}
+
+.pack-row:hover {
+  background: #f5f6f8;
+}
+
+.pack-row.is-active {
+  background: #fdf2f4;
+}
+
+.plugin-item-row {
+  padding: 6px 2px;
+}
+
+.settings-group {
+  padding: 6px 0 12px;
+  gap: 13px;
+}
+
+.settings-group h4 {
+  font-size: 11.5px;
+  color: #a0a5b0;
+  letter-spacing: 0.03em;
+}
+
+.option-editor-row {
+  padding: 10px 0;
+}
+
+.subpage-header {
+  background: rgba(246, 246, 247, 0.9);
+  padding: 12px 14px 8px;
+}
+
+.subpage-header h1 {
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.bottom-tabbar {
+  height: 58px;
+  background: #ffffff;
+}
+
+.sheet-title-trim {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-right: 8px;
+}
+
+/* ===== Reusable Minimal Icon Groups ===== */
+.icon-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.icon-group.is-quiet {
+  gap: 4px;
+}
+
+.icon-group.is-soft {
+  gap: 8px;
+}
+
+.ig-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  color: #8c929d;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s, color 0.14s, transform 0.12s;
+}
+
+.ig-btn.is-xs {
+  width: 24px;
+  height: 24px;
+}
+
+.ig-btn:hover:not(:disabled) {
+  background: #f2f3f5;
+  color: var(--ink-primary);
+}
+
+.ig-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.ig-btn.is-accent {
+  color: var(--accent);
+}
+
+.ig-btn.is-accent:hover:not(:disabled) {
+  background: #fdecef;
+  color: var(--accent);
+}
+
+.ig-soft-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s, color 0.14s, transform 0.12s;
+}
+
+.ig-soft-btn:hover:not(:disabled) {
+  background: #e9ebef;
+  color: var(--ink-primary);
+}
+
+.ig-soft-btn:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+.ig-soft-btn.is-accent {
+  background: #fdecef;
+  color: var(--accent);
+}
+
+.ig-soft-btn.is-accent:hover:not(:disabled) {
+  background: #fbdce2;
+}
+
+/* Desktop sidebar icon toolbar */
+.aside-icon-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aside-ig-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s, transform 0.12s;
+}
+
+.aside-ig-btn:hover:not(:disabled) {
+  background: #ffffff;
+  color: var(--ink-primary);
+}
+
+.aside-ig-btn:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+.aside-ig-btn.is-accent {
+  background: #ffffff;
+  color: var(--accent);
+}
+
+.aside-ig-btn.is-accent:hover:not(:disabled) {
+  background: #fdecef;
+}
+
+.spin-pill-btn.is-sm {
+  height: 36px;
+  min-width: 120px;
+  padding: 0 18px;
+  font-size: 13.5px;
+  align-self: flex-start;
+}
+
+/* iOS-style 4x2 icon grid for "更多" sheet */
+.more-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px 8px;
+  padding: 8px 4px 10px;
+}
+
+.more-grid-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--ink-secondary);
+  transition: color 0.14s, transform 0.12s;
+}
+
+.more-grid-item:active {
+  transform: scale(0.94);
+}
+
+.more-grid-ic {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: #f4f5f7;
+  color: var(--ink-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s;
+}
+
+.more-grid-item:hover .more-grid-ic {
+  background: #eaecf0;
+}
+
+.more-grid-item.is-active .more-grid-ic {
+  background: #fdecef;
+  color: var(--accent);
+}
+
+.more-grid-item.is-active {
+  color: var(--accent);
+}
+
+.more-grid-item.is-danger .more-grid-ic {
+  color: var(--accent);
+}
+
+.more-grid-item.is-danger:hover .more-grid-ic {
+  background: #fdecef;
 }

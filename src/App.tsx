@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowUpRight,
   ChevronRight,
   Gamepad2,
   GitBranch,
@@ -11,8 +12,10 @@ import {
   Play,
   RefreshCw,
   Settings,
+  SkipForward,
   SlidersHorizontal,
   Square,
+  UserPlus,
   UserRound,
   Video,
   Zap,
@@ -383,35 +386,53 @@ export default function App({
                     {doneCount}/{eligibleCount}
                   </span>
 
-                  <div className="pipe-strip-btns">
+                  <div className="icon-group is-quiet">
                     {pipeRunning ? (
                       <>
-                        <button className="strip-link" onClick={ctrl.togglePausePipeline}>
-                          {pipePaused ? '继续' : '暂停'}
-                        </button>
-                        <span className="strip-sep">·</span>
                         <button
-                          className="strip-link is-accent"
-                          onClick={() => ctrl.stopPipeline(false)}
+                          className="ig-btn"
+                          onClick={ctrl.togglePausePipeline}
+                          title={pipePaused ? '继续流水线' : '暂停流水线'}
+                          aria-label={pipePaused ? '继续' : '暂停'}
                         >
-                          停止
+                          {pipePaused ? <Play size={15} strokeWidth={1.8} /> : <Pause size={15} strokeWidth={1.8} />}
+                        </button>
+                        <button
+                          className="ig-btn is-accent"
+                          onClick={() => ctrl.stopPipeline(false)}
+                          title="停止流水线"
+                          aria-label="停止"
+                        >
+                          <Square size={13} fill="currentColor" />
                         </button>
                       </>
                     ) : (
                       <>
                         <button
-                          className="strip-link is-accent"
+                          className="ig-btn is-accent"
                           onClick={() => startAutoAndCloseOverlays(true)}
+                          title="自动连抽"
+                          aria-label="自动连抽"
                         >
-                          <Play size={11} fill="currentColor" /> 自动连抽
+                          <Play size={14} strokeWidth={1.9} />
                         </button>
-                        <span className="strip-sep">·</span>
                         <button
-                          className="strip-link"
+                          className="ig-btn"
                           onClick={ctrl.handleNextWheel}
                           disabled={isSpinning}
+                          title="下一个转盘 (N)"
+                          aria-label="下一个转盘"
                         >
-                          下一个 <ChevronRight size={13} />
+                          <SkipForward size={14} strokeWidth={1.8} />
+                        </button>
+                        <button
+                          className="ig-btn"
+                          onClick={ctrl.handleInstantGenerateAll}
+                          disabled={isSpinning}
+                          title="一键瞬抽全部"
+                          aria-label="一键瞬抽"
+                        >
+                          <Zap size={14} strokeWidth={1.8} />
                         </button>
                       </>
                     )}
@@ -655,10 +676,10 @@ export default function App({
               <button
                 className="aside-pack-trigger"
                 onClick={() => setPacksOpen(true)}
-                title="切换主题包或查看插件"
+                title="切换主题包与插件"
               >
                 <span>{activePack.name}</span>
-                <ChevronRight size={13} />
+                <ChevronRight size={13} strokeWidth={1.7} />
               </button>
             </div>
           </div>
@@ -666,39 +687,63 @@ export default function App({
           <div className="aside-section">
             <div className="aside-meta-line">
               <span>
-                {wheels.length} 转盘 · {doneCount}/{eligibleCount}
+                {wheels.length} · {doneCount}/{eligibleCount}
               </span>
               {doneCount > 0 && <strong>{currentArchetype.title}</strong>}
             </div>
 
-            <div className="aside-quick-btns">
+            <div className="aside-icon-bar" role="toolbar" aria-label="快捷操作">
               {!pipeRunning ? (
                 <button
-                  className="aside-btn is-primary"
+                  className="aside-ig-btn is-accent"
                   onClick={() => startAutoAndCloseOverlays(true)}
+                  title="自动连抽流水线"
+                  aria-label="自动连抽"
                 >
-                  <Play size={13} fill="currentColor" /> 自动连抽
+                  <Play size={16} strokeWidth={1.9} />
                 </button>
               ) : (
                 <button
-                  className="aside-btn is-primary"
+                  className="aside-ig-btn is-accent"
                   onClick={() => ctrl.stopPipeline(false)}
+                  title="停止自动流水线"
+                  aria-label="停止"
                 >
-                  <Square size={11} fill="currentColor" /> 停止
+                  <Square size={14} fill="currentColor" />
                 </button>
               )}
-              <div className="aside-sub-actions">
-                <button className="aside-link-btn" onClick={ctrl.handleInstantGenerateAll}>
-                  一键瞬抽
-                </button>
-                <span className="strip-sep">·</span>
-                <button
-                  className="aside-link-btn"
-                  onClick={() => updateSettings({ pureRecordMode: true })}
-                >
-                  纯净模式
-                </button>
-              </div>
+              <button
+                className="aside-ig-btn"
+                onClick={ctrl.handleInstantGenerateAll}
+                title={`一键瞬抽完整${activePack.entityLabel}`}
+                aria-label="一键瞬抽"
+              >
+                <Zap size={16} strokeWidth={1.75} />
+              </button>
+              <button
+                className="aside-ig-btn"
+                onClick={() => setPacksOpen(true)}
+                title="主题包与插件"
+                aria-label="主题包"
+              >
+                <Layers size={16} strokeWidth={1.75} />
+              </button>
+              <button
+                className="aside-ig-btn"
+                onClick={() => updateSettings({ pureRecordMode: true })}
+                title="录屏纯净模式"
+                aria-label="纯净模式"
+              >
+                <Video size={16} strokeWidth={1.75} />
+              </button>
+              <button
+                className="aside-ig-btn"
+                onClick={() => ctrl.handleNewSession(false)}
+                title="新建档案"
+                aria-label="新建档案"
+              >
+                <UserPlus size={16} strokeWidth={1.75} />
+              </button>
             </div>
           </div>
 
@@ -706,7 +751,14 @@ export default function App({
             <div className="aside-section">
               <div className="aside-section-head">
                 <span>最近</span>
-                <button onClick={() => setActiveTab('profile')}>全部</button>
+                <button
+                  className="ig-btn is-xs"
+                  onClick={() => setActiveTab('profile')}
+                  title="查看完整档案"
+                  aria-label="查看完整档案"
+                >
+                  <ArrowUpRight size={14} strokeWidth={1.75} />
+                </button>
               </div>
               <div className="aside-recent-list">
                 {recentRecords.map((r) => (
@@ -719,7 +771,7 @@ export default function App({
             </div>
           )}
 
-          <p className="aside-kbd-hint">Space 旋转 · N 下一个 · L 列表</p>
+          <p className="aside-kbd-hint">Space · N · L</p>
         </aside>
       )}
     </div>
