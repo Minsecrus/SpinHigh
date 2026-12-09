@@ -220,7 +220,7 @@ export function WheelEditorModal({
           <button className="icon-btn" onClick={onClose} aria-label="取消">
             <ArrowLeft size={20} />
           </button>
-          <h2>{isNew ? '新建转盘' : '编辑转盘与权重'}</h2>
+          <h2>{isNew ? '新建转盘' : '编辑转盘'}</h2>
           <button className="editor-save-btn" onClick={handleSave}>
             <Check size={16} strokeWidth={2.5} />
             保存
@@ -272,7 +272,6 @@ export function WheelEditorModal({
             </div>
           </div>
 
-          {/* Compact Pipeline Rule Strip */}
           <div className="editor-rule-bar">
             <label className="check-pill">
               <input
@@ -280,7 +279,7 @@ export function WheelEditorModal({
                 checked={inPipeline}
                 onChange={(e) => setInPipeline(e.target.checked)}
               />
-              <span>加入自动流水线</span>
+              <span>流水线</span>
             </label>
             <label className="check-pill">
               <input
@@ -288,75 +287,64 @@ export function WheelEditorModal({
                 checked={uniqueDraws}
                 onChange={(e) => setUniqueDraws(e.target.checked)}
               />
-              <span>多次不重复</span>
+              <span>不重复</span>
             </label>
             {!isDynamicCount ? (
               <div className="count-stepper">
-                <span>抽取</span>
                 <button
                   type="button"
                   onClick={() => setFixedDrawCount((c) => Math.max(1, c - 1))}
                 >
                   -
                 </button>
-                <strong>{fixedDrawCount}</strong>
+                <strong>{fixedDrawCount}次</strong>
                 <button
                   type="button"
                   onClick={() => setFixedDrawCount((c) => Math.min(6, c + 1))}
                 >
                   +
                 </button>
-                <span>次</span>
               </div>
             ) : (
-              <span className="dynamic-rule-tag">动态次数规则</span>
+              <span className="dynamic-rule-plain">动态次数</span>
             )}
           </div>
 
-          {wheel.weightNote && (
-            <div className="editor-note-banner">
-              <Sparkles size={13} />
-              <span>{wheel.weightNote}</span>
-            </div>
-          )}
-
-          {/* Toolbar: Weight presets, Palettes, Bulk edit, Restore */}
           <div className="editor-tools-row">
             <button
               type="button"
-              className={`tool-pill-btn ${showPresets ? 'is-on' : ''}`}
+              className={`cat-tab ${showPresets ? 'is-selected' : ''}`}
               onClick={() => {
                 setShowPresets((s) => !s);
                 setShowPalettes(false);
               }}
             >
-              <SlidersHorizontal size={14} /> 权重分布
+              <SlidersHorizontal size={13} /> 权重预设
             </button>
             <button
               type="button"
-              className={`tool-pill-btn ${showPalettes ? 'is-on' : ''}`}
+              className={`cat-tab ${showPalettes ? 'is-selected' : ''}`}
               onClick={() => {
                 setShowPalettes((s) => !s);
                 setShowPresets(false);
               }}
             >
-              <Palette size={14} /> 配色
+              <Palette size={13} /> 配色
             </button>
             <button
               type="button"
-              className={`tool-pill-btn ${tab === 'bulk' ? 'is-on' : ''}`}
+              className={`cat-tab ${tab === 'bulk' ? 'is-selected' : ''}`}
               onClick={() => (tab === 'list' ? switchToBulk() : applyBulkAndReturn())}
             >
-              <FileText size={14} /> {tab === 'list' ? '批量文本' : '返回逐项'}
+              <FileText size={13} /> {tab === 'list' ? '批量' : '逐项'}
             </button>
             {canRestorePreset && onRestorePreset && (
               <button
                 type="button"
-                className="tool-pill-btn"
+                className="cat-tab"
                 onClick={handleRestore}
-                title="恢复原版视频选项与权重"
               >
-                <RotateCcw size={14} /> 还原默认
+                <RotateCcw size={13} /> 还原
               </button>
             )}
           </div>

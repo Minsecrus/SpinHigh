@@ -132,9 +132,6 @@ export function NumberGeneratorTab({ settings, audio }: NumberGeneratorTabProps)
             ))}
           </div>
         )}
-        <p className="num-range-caption">
-          范围 {Math.min(minVal, maxVal)} ～ {Math.max(minVal, maxVal)} · 抽取 {count} 个
-        </p>
       </div>
 
       <div className="num-action-wrap">
@@ -143,8 +140,7 @@ export function NumberGeneratorTab({ settings, audio }: NumberGeneratorTabProps)
           onClick={handleGenerate}
           disabled={rolling}
         >
-          <Dices size={17} style={{ marginRight: 6 }} />
-          {rolling ? '生成中…' : '生成随机数'}
+          {rolling ? '生成中…' : '生成'}
         </button>
       </div>
 

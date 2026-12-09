@@ -82,26 +82,20 @@ export function PipelineTab({
   return (
     <div className="subpage-container">
       <header className="subpage-header">
-        <h1>自动流水线</h1>
-        <button className="text-ghost-btn" onClick={onNewStudent} title={`保存当前并开启新${pack.entityLabel}`}>
-          <UserPlus size={14} /> 新建{pack.entityLabel}
+        <h1>流水线</h1>
+        <button className="text-ghost-btn" onClick={onNewStudent}>
+          <UserPlus size={14} /> 新建
         </button>
       </header>
 
-      {/* Progress & Main Controls */}
       <section className="pipe-hero-card">
         <div className="pipe-hero-top">
-          <div>
-            <div className="pipe-hero-label">{pack.name} · 智能分支流水线</div>
-            <div className="pipe-hero-nums">
-              <strong>{doneCount}</strong>
-              <span>/ {eligibleTotal} 项</span>
-              {skippedCount > 0 && (
-                <em className="pipe-skip-badge">自动跳过 {skippedCount} 项</em>
-              )}
-            </div>
+          <div className="pipe-hero-nums">
+            <strong>{doneCount}</strong>
+            <span>/ {eligibleTotal}</span>
+            {skippedCount > 0 && <em className="pipe-skip-inline">跳过 {skippedCount}</em>}
           </div>
-          <div className="pipe-pct-ring">{pct}%</div>
+          <span className="pipe-pct-plain">{pct}%</span>
         </div>
 
         <div className="pipe-progress-track">
@@ -110,7 +104,7 @@ export function PipelineTab({
 
         {rerollToast && (
           <div className="pipe-alert-banner">
-            <RefreshCw size={13} />
+            <RefreshCw size={12} />
             <span>{rerollToast}</span>
           </div>
         )}
@@ -118,27 +112,20 @@ export function PipelineTab({
         <div className="pipe-btn-grid">
           {!isRunning ? (
             <>
-              <button
-                className="pipe-primary-btn"
-                onClick={() => onStartAuto(true)}
-              >
-                <Play size={16} fill="currentColor" />
-                {isFinished ? '重新开始观看' : doneCount > 0 ? '继续自动连抽' : '开始自动连抽'}
+              <button className="pipe-primary-btn" onClick={() => onStartAuto(true)}>
+                <Play size={14} fill="currentColor" />
+                {isFinished ? '重新连抽' : doneCount > 0 ? '继续连抽' : '自动连抽'}
               </button>
-              <button
-                className="pipe-secondary-btn"
-                onClick={onInstantGenerateAll}
-                title="按当前权重与分支规则瞬间抽完全部剩余转盘"
-              >
-                <Zap size={16} />
-                {isFinished ? '一键重随人生' : '一键瞬抽全部'}
+              <button className="pipe-secondary-btn" onClick={onInstantGenerateAll}>
+                <Zap size={14} />
+                {isFinished ? '一键重随' : '一键瞬抽'}
               </button>
             </>
           ) : (
             <>
               <button className="pipe-primary-btn is-pause" onClick={onPauseToggle}>
-                {isPaused ? <Play size={16} fill="currentColor" /> : <Pause size={16} />}
-                {isPaused ? '继续流水线' : '暂停'}
+                {isPaused ? <Play size={14} fill="currentColor" /> : <Pause size={14} />}
+                {isPaused ? '继续' : '暂停'}
               </button>
               <button className="pipe-secondary-btn is-stop" onClick={onStopAuto}>
                 停止
@@ -148,38 +135,28 @@ export function PipelineTab({
         </div>
 
         {isFinished && (
-          <button className="pipe-finish-cta" onClick={onOpenProfile}>
-            <Sparkles size={15} />
-            全部抽取完成 · 查看专属{pack.entityLabel}档案卡 →
+          <button className="pipe-finish-link" onClick={onOpenProfile}>
+            查看{pack.entityLabel}档案 →
           </button>
         )}
 
-        {/* Speed Selector */}
-        <div className="pipe-speed-section">
-          <span className="pipe-mini-label">
-            <FastForward size={12} /> 抽取节奏
-          </span>
-          <div className="pipe-speed-pills">
-            {SPEED_OPTIONS.map((sp) => (
-              <button
-                key={sp.id}
-                type="button"
-                className={`pipe-speed-btn ${settings.pipelineSpeed === sp.id ? 'is-on' : ''}`}
-                onClick={() => onUpdateSettings({ pipelineSpeed: sp.id })}
-                title={sp.desc}
-              >
-                {sp.label}
-              </button>
-            ))}
-          </div>
+        <div className="pipe-speed-pills">
+          {SPEED_OPTIONS.map((sp) => (
+            <button
+              key={sp.id}
+              type="button"
+              className={`pipe-speed-btn ${settings.pipelineSpeed === sp.id ? 'is-on' : ''}`}
+              onClick={() => onUpdateSettings({ pipelineSpeed: sp.id })}
+              title={sp.desc}
+            >
+              {sp.label}
+            </button>
+          ))}
         </div>
 
-        {/* Rule switches */}
         <div className="pipe-toggles">
           <label className="pipe-toggle-item">
-            <span>
-              <GitBranch size={13} /> {pack.rerollToggleHint || '约束违规自动重抽'}
-            </span>
+            <span>违规自动重抽</span>
             <input
               type="checkbox"
               className="ios-switch is-sm"
@@ -188,9 +165,7 @@ export function PipelineTab({
             />
           </label>
           <label className="pipe-toggle-item">
-            <span>
-              <Clock size={13} /> 播报完中文语音再切下一个
-            </span>
+            <span>等待语音播报</span>
             <input
               type="checkbox"
               className="ios-switch is-sm"
@@ -201,21 +176,18 @@ export function PipelineTab({
         </div>
       </section>
 
-      {/* Step Timeline */}
       <section className="pipe-list-section">
         <div className="section-row-head">
-          <h2>流水线步骤（{steps.length}）</h2>
-          <span className="section-row-hint">按条件自动分流 · 点击可跳转单抽</span>
+          <h2>步骤 · {steps.length}</h2>
         </div>
 
-        <div className="pipe-step-list">
+        <div className="pipe-step-group">
           {steps.map((step, i) => {
-            const cat = getCategoryDef(categoryMap, step.wheel.category);
             const isCurrent = step.wheel.id === activeWheelId;
             return (
               <div
                 key={step.wheel.id}
-                className={`pipe-step-card is-${step.status} ${isCurrent ? 'is-focused' : ''}`}
+                className={`pipe-step-row is-${step.status} ${isCurrent ? 'is-focused' : ''}`}
                 onClick={() => onJumpToWheel(step.wheel.id, false)}
                 role="button"
                 tabIndex={0}
@@ -225,57 +197,28 @@ export function PipelineTab({
               >
                 <div className="pipe-step-index">
                   {step.status === 'done' ? (
-                    <CheckCircle2 size={17} className="st-done-ic" />
+                    <CheckCircle2 size={15} className="st-done-ic" />
                   ) : step.status === 'skipped' ? (
-                    <SkipForward size={15} className="st-skip-ic" />
+                    <span>—</span>
                   ) : (
                     <span>{i + 1}</span>
                   )}
                 </div>
 
                 <div className="pipe-step-body">
-                  <div className="pipe-step-head">
-                    <span className="pipe-step-title">{step.wheel.title}</span>
-                    <span
-                      className="pipe-cat-dot"
-                      style={{ color: cat.color, backgroundColor: cat.bg }}
-                    >
-                      {cat.label}
-                    </span>
-                  </div>
-
+                  <span className="pipe-step-title">{step.wheel.title}</span>
                   {step.status === 'done' && step.record ? (
-                    <div className="pipe-step-result">
-                      {step.record.results.map((r, ri) => (
-                        <span
-                          key={ri}
-                          className="result-chip"
-                          style={{
-                            borderColor: (step.record?.colors[ri] || '#E9435A') + '55',
-                          }}
-                        >
-                          <i style={{ background: step.record?.colors[ri] || '#E9435A' }} />
-                          {r}
-                        </span>
-                      ))}
-                      {step.record.rerollCount ? (
-                        <span className="reroll-mini-tag">
-                          重抽 {step.record.rerollCount} 次
-                        </span>
-                      ) : null}
-                    </div>
+                    <span className="pipe-step-val">
+                      {step.record.results.join(' / ')}
+                      {step.record.rerollCount ? ` · 重抽${step.record.rerollCount}` : ''}
+                    </span>
                   ) : step.status === 'skipped' ? (
-                    <div className="pipe-step-sub is-skip">
-                      {step.skipReason || '未触发该分支，已自动跳过'}
-                    </div>
-                  ) : (
-                    <div className="pipe-step-sub">
-                      {step.wheel.options.length} 个选项
-                      {step.requiredDraws > 1 && ` · 需抽 ${step.requiredDraws} 次`}
-                      {step.completedDraws > 0 && `（已抽 ${step.completedDraws}）`}
-                      {step.wheel.rule?.badge && ` · ${step.wheel.rule.badge}`}
-                    </div>
-                  )}
+                    <span className="pipe-step-sub">跳过</span>
+                  ) : step.requiredDraws > 1 ? (
+                    <span className="pipe-step-sub">
+                      抽 {step.requiredDraws} 次
+                    </span>
+                  ) : null}
                 </div>
 
                 <div
@@ -284,7 +227,7 @@ export function PipelineTab({
                 >
                   <button
                     className="mini-icon-btn"
-                    title="微调权重"
+                    title="权重"
                     aria-label="微调权重"
                     onClick={() => onEditWheel(step.wheel.id)}
                   >
@@ -293,7 +236,7 @@ export function PipelineTab({
                   {step.status === 'done' ? (
                     <button
                       className="mini-icon-btn"
-                      title="重抽这一项"
+                      title="重抽"
                       aria-label="重抽"
                       onClick={() => onJumpToWheel(step.wheel.id, true)}
                     >
@@ -302,7 +245,7 @@ export function PipelineTab({
                   ) : step.status === 'skipped' ? (
                     <button
                       className="mini-icon-btn"
-                      title="恢复并手动抽"
+                      title="恢复"
                       aria-label="恢复"
                       onClick={() => onClearStep(step.wheel.id)}
                     >
@@ -311,7 +254,7 @@ export function PipelineTab({
                   ) : (
                     <button
                       className="mini-icon-btn"
-                      title="跳过这一项"
+                      title="跳过"
                       aria-label="跳过"
                       onClick={() => onSkipStep(step.wheel.id)}
                     >

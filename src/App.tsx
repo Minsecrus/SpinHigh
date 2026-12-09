@@ -378,57 +378,40 @@ export default function App({
 
               {(!settings.pureRecordMode || pipeRunning) && (
                 <div className={`wheel-pipe-strip ${pipeRunning ? 'is-running' : ''}`}>
-                  <div className="pipe-strip-info">
-                    <span
-                      className={`pipe-strip-dot ${pipeRunning && !pipePaused ? 'is-live' : ''}`}
-                    />
-                    {pipeRunning ? (
-                      <span>
-                        {pipePaused ? '流水线已暂停' : '自动连抽中'} ·{' '}
-                        <strong>
-                          {doneCount}/{eligibleCount}
-                        </strong>
-                      </span>
-                    ) : (
-                      <span>
-                        {activePack.entityLabel}进度{' '}
-                        <strong>
-                          {doneCount}/{eligibleCount}
-                        </strong>
-                      </span>
-                    )}
-                  </div>
+                  <span className="pipe-strip-info">
+                    {pipeRunning && !pipePaused && <i className="pipe-strip-dot is-live" />}
+                    {doneCount}/{eligibleCount}
+                  </span>
 
                   <div className="pipe-strip-btns">
                     {pipeRunning ? (
                       <>
-                        <button className="strip-btn" onClick={ctrl.togglePausePipeline}>
-                          {pipePaused ? <Play size={11} fill="currentColor" /> : <Pause size={11} />}
+                        <button className="strip-link" onClick={ctrl.togglePausePipeline}>
                           {pipePaused ? '继续' : '暂停'}
                         </button>
+                        <span className="strip-sep">·</span>
                         <button
-                          className="strip-btn is-accent"
+                          className="strip-link is-accent"
                           onClick={() => ctrl.stopPipeline(false)}
                         >
-                          <Square size={10} fill="currentColor" /> 停止
+                          停止
                         </button>
                       </>
                     ) : (
                       <>
                         <button
-                          className="strip-btn is-accent"
+                          className="strip-link is-accent"
                           onClick={() => startAutoAndCloseOverlays(true)}
-                          title="按顺序和条件分支自动连续旋转"
                         >
-                          <Play size={10} fill="currentColor" /> 自动连抽
+                          <Play size={11} fill="currentColor" /> 自动连抽
                         </button>
+                        <span className="strip-sep">·</span>
                         <button
-                          className="strip-btn"
+                          className="strip-link"
                           onClick={ctrl.handleNextWheel}
                           disabled={isSpinning}
-                          title="切换到下一个待抽转盘 (快捷键 N)"
                         >
-                          下一个 <ChevronRight size={12} />
+                          下一个 <ChevronRight size={13} />
                         </button>
                       </>
                     )}
@@ -542,7 +525,7 @@ export default function App({
               >
                 <GitBranch size={20} strokeWidth={1.85} />
                 <span>流水线</span>
-                {pipeRunning && <span className="tab-badge">●</span>}
+                {pipeRunning && <span className="tab-live-dot" />}
               </button>
 
               <button
@@ -551,7 +534,6 @@ export default function App({
               >
                 <UserRound size={20} strokeWidth={1.85} />
                 <span>档案</span>
-                {doneCount > 0 && <span className="tab-badge">{doneCount}</span>}
               </button>
             </>
           )}
@@ -668,79 +650,63 @@ export default function App({
         <aside className="desktop-aside" aria-label="快捷控制台">
           <div className="aside-brand">
             <BrandLogoSvg colors={defaultColors} />
-            <div>
-              <h1>青春转盘 SpinHigh</h1>
-              <p>{activePack.name}</p>
+            <div className="aside-brand-text">
+              <h1>SpinHigh</h1>
+              <button
+                className="aside-pack-trigger"
+                onClick={() => setPacksOpen(true)}
+                title="切换主题包或查看插件"
+              >
+                <span>{activePack.name}</span>
+                <ChevronRight size={13} />
+              </button>
             </div>
           </div>
 
-          <button
-            className="aside-pack-pill"
-            onClick={() => setPacksOpen(true)}
-            title="切换主题包、导入 JSON 包或查看已挂载插件"
-          >
-            <Layers size={14} />
-            <span className="aside-pack-name">{activePack.name}</span>
-            <span className="aside-pack-badge">{packs.length} 包 · 切换</span>
-          </button>
-
-          <div className="aside-card">
-            <div className="aside-card-title">
-              <span>当前{activePack.entityLabel}</span>
-              <span style={{ color: currentArchetype.accentColor }}>
-                「{currentArchetype.title}」
+          <div className="aside-section">
+            <div className="aside-meta-line">
+              <span>
+                {wheels.length} 转盘 · {doneCount}/{eligibleCount}
               </span>
+              {doneCount > 0 && <strong>{currentArchetype.title}</strong>}
             </div>
-            <div className="aside-stat-row">
-              <div className="aside-stat">
-                <strong>{wheels.length}</strong>
-                <span>总转盘数</span>
-              </div>
-              <div className="aside-stat">
-                <strong>
-                  {doneCount}/{eligibleCount}
-                </strong>
-                <span>已抽进度</span>
-              </div>
-            </div>
+
             <div className="aside-quick-btns">
               {!pipeRunning ? (
                 <button
-                  className="aside-btn is-accent"
+                  className="aside-btn is-primary"
                   onClick={() => startAutoAndCloseOverlays(true)}
                 >
-                  <Play size={14} fill="currentColor" /> 启动自动连抽流水线
+                  <Play size={13} fill="currentColor" /> 自动连抽
                 </button>
               ) : (
                 <button
-                  className="aside-btn is-accent"
+                  className="aside-btn is-primary"
                   onClick={() => ctrl.stopPipeline(false)}
                 >
-                  <Square size={12} fill="currentColor" /> 停止自动流水线
+                  <Square size={11} fill="currentColor" /> 停止
                 </button>
               )}
-              <button className="aside-btn" onClick={ctrl.handleInstantGenerateAll}>
-                <Zap size={14} /> 一键瞬抽完整{activePack.entityLabel}
-              </button>
-              <button
-                className="aside-btn"
-                onClick={() => updateSettings({ pureRecordMode: true })}
-              >
-                <Video size={14} /> 切换 1:1 录屏纯净模式
-              </button>
+              <div className="aside-sub-actions">
+                <button className="aside-link-btn" onClick={ctrl.handleInstantGenerateAll}>
+                  一键瞬抽
+                </button>
+                <span className="strip-sep">·</span>
+                <button
+                  className="aside-link-btn"
+                  onClick={() => updateSettings({ pureRecordMode: true })}
+                >
+                  纯净模式
+                </button>
+              </div>
             </div>
           </div>
 
           {recentRecords.length > 0 && (
-            <div className="aside-card">
-              <div className="aside-card-title">
-                <span>最近抽取</span>
-                <button
-                  style={{ color: 'var(--accent)', fontSize: 11, fontWeight: 600 }}
-                  onClick={() => setActiveTab('profile')}
-                >
-                  完整档案 →
-                </button>
+            <div className="aside-section">
+              <div className="aside-section-head">
+                <span>最近</span>
+                <button onClick={() => setActiveTab('profile')}>全部</button>
               </div>
               <div className="aside-recent-list">
                 {recentRecords.map((r) => (
@@ -753,22 +719,7 @@ export default function App({
             </div>
           )}
 
-          <div className="aside-card">
-            <p className="aside-kbd-hint">
-              <span className="aside-kbd-item">
-                <kbd>Space</kbd> 旋转/暂停
-              </span>
-              <span className="aside-kbd-item">
-                <kbd>N</kbd> 下一个转盘
-              </span>
-              <span className="aside-kbd-item">
-                <kbd>L</kbd> 转盘列表
-              </span>
-              <span className="aside-kbd-item">
-                <kbd>Esc</kbd> 关闭弹窗
-              </span>
-            </p>
-          </div>
+          <p className="aside-kbd-hint">Space 旋转 · N 下一个 · L 列表</p>
         </aside>
       )}
     </div>

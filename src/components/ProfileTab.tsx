@@ -114,15 +114,13 @@ export function ProfileTab({
   return (
     <div className="subpage-container">
       <header className="subpage-header">
-        <h1>{pack.entityLabel}档案</h1>
+        <h1>档案</h1>
         <button className="text-ghost-btn" onClick={onNewStudent}>
           <UserPlus size={14} /> 新建
         </button>
       </header>
 
-      {/* Hero Archetype Card */}
       <section className="profile-hero-card">
-        <div className="profile-rainbow-strip" />
         <div className="profile-hero-inner">
           <div className="profile-name-row">
             {editingName ? (
@@ -151,18 +149,16 @@ export function ProfileTab({
                   setNameDraft(profile.name);
                   setEditingName(true);
                 }}
-                title="点击修改档案名称"
+                title="修改名称"
               >
                 <span>{profile.name}</span>
-                <PenLine size={12} />
+                <PenLine size={11} />
               </button>
             )}
-            <span className="profile-count-badge">已收录 {drawnCount} 项</span>
+            <span className="profile-count-plain">{drawnCount} 项</span>
           </div>
 
-          <h2 className="profile-archetype-title" style={{ color: archetype.accentColor }}>
-            「{archetype.title}」
-          </h2>
+          <h2 className="profile-archetype-title">「{archetype.title}」</h2>
           <p className="profile-archetype-sub">{archetype.summary}</p>
 
           {archetype.tags.length > 0 && (
@@ -181,11 +177,11 @@ export function ProfileTab({
                 className="exp-btn is-primary"
                 onClick={() => exportSessionPng(pack, profile, wheels, paletteColors)}
               >
-                <Download size={14} /> 导出 PNG 长图
+                <Download size={13} /> 导出长图
               </button>
               <button className="exp-btn" onClick={handleCopyMd}>
-                {copied ? <Check size={14} /> : <Copy size={14} />}
-                {copied ? '已复制' : '复制文案'}
+                {copied ? <Check size={13} /> : <Copy size={13} />}
+                {copied ? '已复制' : '复制'}
               </button>
               <button className="exp-btn" onClick={handleExportJson}>
                 JSON
@@ -193,7 +189,7 @@ export function ProfileTab({
             </div>
           ) : (
             <button className="pipe-primary-btn" onClick={onInstantGenerateAll}>
-              <Zap size={15} /> 一键生成完整{pack.entityLabel}档案
+              <Zap size={14} /> 一键瞬抽
             </button>
           )}
         </div>
@@ -212,13 +208,8 @@ export function ProfileTab({
       {grouped.map((g) => (
         <section key={g.catId} className="profile-group-card">
           <div className="profile-group-head">
-            <span
-              className="group-pill"
-              style={{ color: g.meta.color, backgroundColor: g.meta.bg }}
-            >
-              {g.meta.label}
-            </span>
-            <span className="group-count">{g.items.length} 项</span>
+            <h3 className="group-heading">{g.meta.label}</h3>
+            <span className="group-count">{g.items.length}</span>
           </div>
           <div className="profile-kv-grid">
             {g.items.map(({ wheel, rec }) => {
@@ -230,7 +221,7 @@ export function ProfileTab({
                   key={wheel.id}
                   className="profile-kv-item"
                   onClick={() => onRespinWheel(wheel.id)}
-                  title={`${wheel.title}：点击跳转重抽`}
+                  title="点击重抽"
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
@@ -238,13 +229,12 @@ export function ProfileTab({
                   }}
                 >
                   <div className="kv-label">
-                    <i style={{ backgroundColor: rec.colors[0] || g.meta.color }} />
                     <span>{shortTitle}</span>
                     <RotateCcw size={10} className="kv-respin-ic" />
                   </div>
                   <div className="kv-value">{rec.results.join(' / ')}</div>
                   {rec.rerollCount ? (
-                    <div className="kv-sub">重抽 {rec.rerollCount} 次</div>
+                    <div className="kv-sub">重抽 {rec.rerollCount}</div>
                   ) : null}
                 </div>
               );
@@ -344,8 +334,9 @@ function LineChartWidget({ widget }: { widget: LineChartWidgetData }) {
     <section className="profile-chart-card">
       <div className="section-row-head">
         <h3>{title}</h3>
-        <span className={`delta-badge ${delta >= 0 ? 'is-up' : 'is-down'}`}>
-          {delta >= 0 ? `+${delta}` : delta} {unit}
+        <span className={`delta-text ${delta >= 0 ? 'is-up' : 'is-down'}`}>
+          {delta >= 0 ? `+${delta}` : delta}
+          {unit}
         </span>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="score-svg-chart" role="img" aria-label={title}>
@@ -393,7 +384,7 @@ function LineChartWidget({ widget }: { widget: LineChartWidgetData }) {
 }
 
 function CompareBarsWidget({ widget }: { widget: CompareBarsWidgetData }) {
-  const colorA = widget.colorA || '#60A5FA';
+  const colorA = '#CBD5E1';
   const colorB = widget.colorB || '#E53F52';
   return (
     <section className="profile-chart-card">

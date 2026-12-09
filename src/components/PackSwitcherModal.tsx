@@ -66,10 +66,7 @@ export function PackSwitcherModal({
       <div className="bottom-sheet is-tall" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
         <div className="sheet-header">
-          <div>
-            <h3>主题包与插件中心</h3>
-            <p className="sheet-sub">各主题包独立存储权重与档案 · 支持热插拔 JSON 包</p>
-          </div>
+          <h3>主题包</h3>
           <button className="icon-btn" onClick={onClose} aria-label="关闭">
             <X size={19} />
           </button>
@@ -81,14 +78,14 @@ export function PackSwitcherModal({
             className={`seg-btn ${tab === 'packs' ? 'is-on' : ''}`}
             onClick={() => setTab('packs')}
           >
-            <Layers size={13} /> 主题包 ({packs.length})
+            主题包 ({packs.length})
           </button>
           <button
             type="button"
             className={`seg-btn ${tab === 'plugins' ? 'is-on' : ''}`}
             onClick={() => setTab('plugins')}
           >
-            <Puzzle size={13} /> 已挂载插件 (
+            插件 (
             {rulePlugins.length +
               constraintPlugins.length +
               weightPlugins.length +
@@ -106,11 +103,10 @@ export function PackSwitcherModal({
                 {packs.map((pack) => {
                   const isActive = pack.id === activePackId;
                   const count = isActive ? activeWheelCount : pack.createWheels().length;
-                  const accent = pack.accentColor || '#E53F52';
                   return (
                     <div
                       key={pack.id}
-                      className={`pack-card ${isActive ? 'is-active' : ''}`}
+                      className={`pack-row ${isActive ? 'is-active' : ''}`}
                       onClick={() => {
                         onSelectPack(pack.id);
                         onClose();
@@ -124,55 +120,30 @@ export function PackSwitcherModal({
                         }
                       }}
                     >
-                      <div className="pack-card-head">
-                        <div className="pack-title-wrap">
-                          <i className="pack-color-dot" style={{ background: accent }} />
-                          <strong>{pack.name}</strong>
-                          {pack.badge && (
-                            <span
-                              className="pack-badge"
-                              style={{ color: accent, background: `${accent}16` }}
-                            >
-                              {pack.badge}
-                            </span>
-                          )}
-                        </div>
-                        {isActive ? (
-                          <span className="pack-active-pill">
-                            <Check size={11} strokeWidth={3} /> 使用中
-                          </span>
-                        ) : pack.isExternal ? (
-                          <button
-                            className="mini-icon-btn is-del"
-                            title="卸载此外部主题包"
-                            aria-label="卸载主题包"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (window.confirm(`确定卸载外部主题包「${pack.name}」并清除其本地档案吗？`)) {
-                                onRemoveExternalPack(pack.id);
-                              }
-                            }}
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        ) : null}
+                      <div className="pack-row-main">
+                        <strong>{pack.name}</strong>
+                        <span className="pack-meta">
+                          {count} 转盘 · {pack.mode === 'pipeline' ? '流水线' : '自由'}
+                          {pack.isExternal ? ' · 已导入' : ''}
+                        </span>
                       </div>
-                      <p className="pack-desc">{pack.description}</p>
-                      <div className="pack-meta">
-                        <span>{count} 个转盘</span>
-                        <span>·</span>
-                        <span>{pack.mode === 'pipeline' ? '智能流水线' : '自由合集'}</span>
-                        <span>·</span>
-                        <span>v{pack.version}</span>
-                        {pack.ruleEvaluators?.length || pack.constraints?.length ? (
-                          <>
-                            <span>·</span>
-                            <span>
-                              含 {(pack.ruleEvaluators?.length ?? 0) + (pack.constraints?.length ?? 0)} 个专属规则
-                            </span>
-                          </>
-                        ) : null}
-                      </div>
+                      {isActive ? (
+                        <Check size={17} strokeWidth={2.4} className="pack-check-ic" />
+                      ) : pack.isExternal ? (
+                        <button
+                          className="mini-icon-btn is-del"
+                          title="卸载"
+                          aria-label="卸载主题包"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (window.confirm(`卸载「${pack.name}」并清除本地档案？`)) {
+                              onRemoveExternalPack(pack.id);
+                            }
+                          }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      ) : null}
                     </div>
                   );
                 })}
@@ -184,22 +155,21 @@ export function PackSwitcherModal({
                   className="pack-io-btn is-accent"
                   onClick={() => fileRef.current?.click()}
                 >
-                  <FileUp size={14} /> 导入主题包 JSON
+                  <FileUp size={13} /> 导入 JSON
                 </button>
                 <button
                   type="button"
                   className="pack-io-btn"
                   onClick={onExportCurrentPack}
                 >
-                  <Download size={14} /> 导出当前包
+                  <Download size={13} /> 导出
                 </button>
                 <button
                   type="button"
                   className="pack-io-btn"
                   onClick={downloadTemplate}
-                  title="下载包含条件分支与权重示例的 .pack.json 模板"
                 >
-                  <FileCode2 size={14} /> 下载示例模板
+                  <FileCode2 size={13} /> 模板
                 </button>
               </div>
               <input
@@ -220,19 +190,19 @@ export function PackSwitcherModal({
           ) : (
             <div className="plugin-inspect-list">
               <PluginGroup
-                title="规则评估器 (RuleEvaluatorPlugin)"
-                items={rulePlugins.map((p) => ({ id: p.id, name: p.name, desc: p.description }))}
+                title="规则评估器"
+                items={rulePlugins.map((p) => ({ id: p.id, name: p.name }))}
               />
               <PluginGroup
-                title="重抽约束 (ConstraintPlugin)"
-                items={constraintPlugins.map((p) => ({ id: p.id, name: p.name, desc: p.description }))}
+                title="重抽约束"
+                items={constraintPlugins.map((p) => ({ id: p.id, name: p.name }))}
               />
               <PluginGroup
-                title="权重分布预设 (WeightPresetPlugin)"
-                items={weightPlugins.map((p) => ({ id: p.id, name: p.label, desc: p.desc }))}
+                title="权重预设"
+                items={weightPlugins.map((p) => ({ id: p.id, name: p.label }))}
               />
               <PluginGroup
-                title="配色方案 (PalettePlugin)"
+                title="配色方案"
                 items={palettePlugins.map((p) => ({
                   id: p.id,
                   name: p.name,
@@ -240,11 +210,11 @@ export function PackSwitcherModal({
                 }))}
               />
               <PluginGroup
-                title="音效包 (SoundPackPlugin)"
+                title="音效包"
                 items={soundPlugins.map((p) => ({ id: p.id, name: p.label }))}
               />
               <PluginGroup
-                title="语音播报引擎 (TtsProviderPlugin)"
+                title="语音引擎"
                 items={ttsPlugins.map((p) => ({ id: p.id, name: p.name }))}
               />
             </div>

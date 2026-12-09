@@ -146,12 +146,7 @@ export function WheelListDrawer({
               )}
             </div>
           ) : (
-            <h2 className="list-drawer-title">
-              转盘列表
-              {!pureRecordMode && (
-                <span className="list-title-count">{wheels.length}</span>
-              )}
-            </h2>
+            <h2 className="list-drawer-title">转盘列表</h2>
           )}
 
           <div className="list-header-actions">
@@ -196,15 +191,15 @@ export function WheelListDrawer({
             {!pureRecordMode && (
               <>
                 <button
-                  className={`cat-chip ${selectedCat === 'all' ? 'is-selected' : ''}`}
+                  className={`cat-tab ${selectedCat === 'all' ? 'is-selected' : ''}`}
                   onClick={() => setSelectedCat('all')}
                 >
-                  全部 {wheels.length}
+                  全部
                 </button>
                 {usedCategories.map((cat) => (
                   <button
                     key={cat}
-                    className={`cat-chip ${selectedCat === cat ? 'is-selected' : ''}`}
+                    className={`cat-tab ${selectedCat === cat ? 'is-selected' : ''}`}
                     onClick={() => setSelectedCat(cat)}
                   >
                     {getCategoryDef(categoryMap, cat).label}
@@ -250,27 +245,19 @@ export function WheelListDrawer({
                   <div className="wheel-card-top">
                     <span className="wheel-card-title">{wheel.title}</span>
                     {!pureRecordMode && rec && !rec.skipped && rec.results.length > 0 && (
-                      <span className="wheel-card-result-pill" title={rec.results.join('、')}>
-                        <CheckCircle2 size={11} />
+                      <span className="wheel-card-result-text" title={rec.results.join('、')}>
                         {rec.results.join(' / ')}
                       </span>
                     )}
                     {!pureRecordMode && rec?.skipped && (
-                      <span className="wheel-card-skip-pill">
-                        <SkipForward size={11} /> 已跳过
-                      </span>
+                      <span className="wheel-card-skip-text">跳过</span>
                     )}
                   </div>
 
                   <div className="wheel-card-bottom">
                     <div className="wheel-card-meta">
                       <span>{wheel.options.length}个选项</span>
-                      {!pureRecordMode && weighted && (
-                        <span className="meta-dot-tag">含权重</span>
-                      )}
-                      {!pureRecordMode && wheel.rule?.badge && (
-                        <span className="meta-dot-tag is-rule">{wheel.rule.badge}</span>
-                      )}
+                      {!pureRecordMode && weighted && <span>· 加权</span>}
                     </div>
 
                     <div
