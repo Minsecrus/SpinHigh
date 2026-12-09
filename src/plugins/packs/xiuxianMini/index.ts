@@ -41,11 +41,11 @@ function make(
 
 export const xiuxianMiniPack: WheelPackPlugin = {
   id: 'xiuxian-mini',
-  name: '修仙人生（示例包）',
+  name: '修仙人生 (示例包)',
   subtitle: '9 轮极速插件示例 · 演示条件分支与境界曲线',
   description: '用于演示 SpinHigh 可插拔架构的轻量主题包：独立定义分类、分支规则、专属称号与境界走势图，零侵入核心代码。',
   badge: '插件示例',
-  version: '1.0.0',
+  version: '1.1.0',
   author: 'SpinHigh',
   accentColor: '#8E44EC',
   mode: 'pipeline',
@@ -71,7 +71,7 @@ export const xiuxianMiniPack: WheelPackPlugin = {
     ], { badge: '决定宗门分支' }, '天灵根约 4.8%'),
     make('xx_join_sect', '是否拜入仙门', 'sect', [
       ['是', 4],
-      ['否（独行散修）', 2],
+      ['否 (独行散修)', 2],
     ]),
     make('xx_sect', '所属宗门', 'sect', [
       ['青云剑宗', 3],
@@ -84,10 +84,10 @@ export const xiuxianMiniPack: WheelPackPlugin = {
       badge: '仅拜入仙门',
       conditions: [{ wheelId: 'xx_join_sect', op: 'equals', value: '是', reason: '选择做散修，跳过宗门' }],
     }),
-    make('xx_treasure', '本命法宝(抽两件)', 'sect', [
+    make('xx_treasure', '本命法宝 (抽两件)', 'sect', [
       '诛仙残剑', '乾坤聚宝盆', '山河社稷图', '炼妖壶',
       '定海神珠', '九幽幡', '青莲丹炉', '破界梭', '护心玉佩',
-    ], { drawCount: 2, uniqueDraws: true, badge: '不重复抽2件' }),
+    ], { drawCount: 2, uniqueDraws: true, badge: '不重复抽 2 件' }),
     make('xx_r_early', '百岁境界', 'realm', [
       ['元婴期', 1],
       ['金丹期', 3],
@@ -118,6 +118,25 @@ export const xiuxianMiniPack: WheelPackPlugin = {
       ['红尘悟道 · 返璞归真', 4],
     ]),
   ],
+  migrateWheels: (saved) =>
+    saved.map((w) => {
+      if (w.id === 'xx_treasure') {
+        return {
+          ...w,
+          title: w.title === '本命法宝(抽两件)' ? '本命法宝 (抽两件)' : w.title,
+          rule: w.rule?.badge === '不重复抽2件' ? { ...w.rule, badge: '不重复抽 2 件' } : w.rule,
+        };
+      }
+      if (w.id === 'xx_join_sect') {
+        return {
+          ...w,
+          options: w.options.map((o) =>
+            o.label === '否（独行散修）' ? { ...o, label: '否 (独行散修)' } : o
+          ),
+        };
+      }
+      return w;
+    }),
   computeArchetype: (_wheels, records) => {
     const first = (id: string) => {
       const r = records[id];

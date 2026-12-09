@@ -2,18 +2,16 @@ import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpDown,
-  ChevronDown,
-  ChevronUp,
   Copy,
+  GripVertical,
   PenSquare,
   Plus,
   Search,
   Trash2,
   X,
-  CheckCircle2,
-  SkipForward,
 } from 'lucide-react';
 import { getCategoryDef } from '../core/registry';
+import { useDragReorder } from './useDragReorder';
 import type {
   SpinRecord,
   WheelCategoryDef,
@@ -34,7 +32,7 @@ interface WheelListDrawerProps {
   onDuplicate: (wheelId: string) => void;
   onDelete: (wheelId: string) => void;
   onCreate: () => void;
-  onMoveWheel: (wheelId: string, dir: 'up' | 'down') => void;
+  onReorderWheel: (fromId: string, toId: string) => void;
 }
 
 type SortMode = 'default' | 'reorder' | 'countDesc' | 'countAsc' | 'title';
@@ -52,7 +50,7 @@ export function WheelListDrawer({
   onDuplicate,
   onDelete,
   onCreate,
-  onMoveWheel,
+  onReorderWheel,
 }: WheelListDrawerProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -101,6 +99,17 @@ export function WheelListDrawer({
     }
     return list;
   }, [wheels, query, selectedCat, sortMode]);
+
+  const filteredIds = useMemo(() => filtered.map((w) => w.id), [filtered]);
+  const {
+    listRef: wheelListRef,
+    draggingId: draggingWheelId,
+    getHandleProps: getWheelHandleProps,
+  } = useDragReorder({
+    itemIds: filteredIds,
+    onReorder: onReorderWheel,
+    disabled: !open || sortMode !== 'reorder',
+  });
 
   return (
     <div
@@ -205,7 +214,7 @@ export function WheelListDrawer({
         )}
 
         {/* Cards */}
-        <div className="list-drawer-scroll">
+        <div className="list-drawer-scroll" ref={wheelListRef}>
           {filtered.length === 0 ? (
             <div className="empty-hint">
               没有找到匹配的转盘，试试更换关键词或点击右下角「+」新建。
@@ -215,12 +224,15 @@ export function WheelListDrawer({
               const isActive = wheel.id === activeWheelId;
               const rec = records[wheel.id];
               const isConfirmDel = confirmDeleteId === wheel.id;
-              const rawIndex = wheels.findIndex((w) => w.id === wheel.id);
+              const isDragging = draggingWheelId === wheel.id;
 
               return (
                 <div
                   key={wheel.id}
-                  className={`wheel-list-card ${isActive ? 'is-active' : ''}`}
+                  data-drag-id={wheel.id}
+                  className={`wheel-list-card ${isActive ? 'is-active' : ''} ${
+                    isDragging ? 'is-dragging' : ''
+                  }`}
                   onClick={() => {
                     if (sortMode === 'reorder') return;
                     onSelect(wheel.id);
@@ -249,7 +261,7 @@ export function WheelListDrawer({
 
                   <div className="wheel-card-bottom">
                     <div className="wheel-card-meta">
-                      <span>{wheel.options.length}个选项</span>
+                      <span>{wheel.options.length} 个选项</span>
                     </div>
 
                     <div
@@ -257,26 +269,16 @@ export function WheelListDrawer({
                       onClick={(e) => e.stopPropagation()}
                     >
                       {sortMode === 'reorder' ? (
-                        <>
-                          <button
-                            className="card-icon-btn"
-                            disabled={rawIndex <= 0}
-                            onClick={() => onMoveWheel(wheel.id, 'up')}
-                            title="上移"
-                            aria-label="上移"
-                          >
-                            <ChevronUp size={17} />
-                          </button>
-                          <button
-                            className="card-icon-btn"
-                            disabled={rawIndex >= wheels.length - 1}
-                            onClick={() => onMoveWheel(wheel.id, 'down')}
-                            title="下移"
-                            aria-label="下移"
-                          >
-                            <ChevronDown size={17} />
-                          </button>
-                        </>
+                        <button
+                          type="button"
+                          className="card-icon-btn drag-handle-btn"
+                          disabled={filtered.length <= 1}
+                          title="拖动排序"
+                          aria-label="拖动排序转盘（支持方向键）"
+                          {...getWheelHandleProps(wheel.id)}
+                        >
+                          <GripVertical size={17} strokeWidth={1.7} />
+                        </button>
                       ) : isConfirmDel ? (
                         <div className="inline-confirm">
                           <button

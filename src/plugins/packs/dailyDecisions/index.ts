@@ -15,7 +15,7 @@ export const dailyDecisionsPack: WheelPackPlugin = {
   subtitle: '经典通用自由转盘合集',
   description: '吃饭、喝奶茶、周末出行、硬币二选一与聚会真心话，适合作为轻量日常决策转盘独立使用。',
   badge: '通用合集',
-  version: '1.0.0',
+  version: '1.1.0',
   author: 'SpinHigh',
   accentColor: '#1A9BFF',
   mode: 'collection',
@@ -100,10 +100,21 @@ export const dailyDecisionsPack: WheelPackPlugin = {
           ['唱两句最拿手的歌', 3],
           ['展示相册第 5 张照片', 2],
           ['模仿一个表情包', 3],
-          ['免罚金牌（指定别人）', 1],
+          ['免罚金牌 (指定别人)', 1],
         ],
         VIDEO_RAINBOW
       ),
     },
   ],
+  migrateWheels: (saved) =>
+    saved.map((w) =>
+      w.id === 'dd_party'
+        ? {
+            ...w,
+            options: w.options.map((o) =>
+              o.label === '免罚金牌（指定别人）' ? { ...o, label: '免罚金牌 (指定别人)' } : o
+            ),
+          }
+        : w
+    ),
 };

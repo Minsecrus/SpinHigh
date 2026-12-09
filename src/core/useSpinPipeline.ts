@@ -52,6 +52,22 @@ const waitFrames = () =>
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
   );
 
+function loadPackWheels(pack: WheelPackPlugin, storage: PackStorageRepo): WheelDefinition[] {
+  const saved = storage.getWheels(pack.id);
+  const savedVer = storage.getPackVersion(pack.id);
+  if (!saved) {
+    storage.setPackVersion(pack.id, pack.version);
+    return pack.createWheels();
+  }
+  if (savedVer !== pack.version) {
+    const migrated = pack.migrateWheels ? pack.migrateWheels(saved, savedVer) : saved;
+    storage.setWheels(pack.id, migrated);
+    storage.setPackVersion(pack.id, pack.version);
+    return migrated;
+  }
+  return saved;
+}
+
 export interface UseSpinPipelineOptions {
   registry: PluginRegistry;
   storage: PackStorageRepo;
@@ -108,10 +124,9 @@ export function useSpinPipeline({
 
   const [settings, setSettings] = useState<AppSettings>(() => storage.getSettings());
 
-  const [wheels, setWheels] = useState<WheelDefinition[]>(() => {
-    const saved = storage.getWheels(activePack.id);
-    return saved ?? activePack.createWheels();
-  });
+  const [wheels, setWheels] = useState<WheelDefinition[]>(() =>
+    loadPackWheels(activePack, storage)
+  );
 
   const [activeWheelId, setActiveWheelId] = useState<string>(() => {
     const saved = storage.getActiveWheelId(activePack.id);
@@ -246,7 +261,7 @@ export function useSpinPipeline({
       stopPipeline(true);
       skipPersistPackRef.current = target.id;
 
-      const nextWheels = storage.getWheels(target.id) ?? target.createWheels();
+      const nextWheels = loadPackWheels(target, storage);
       const savedActive = storage.getActiveWheelId(target.id);
       const nextActiveId =
         savedActive && nextWheels.some((w) => w.id === savedActive)
@@ -299,6 +314,7 @@ export function useSpinPipeline({
         storage.setExternalPacks([...prevExts, serialized]);
         // Clear any stale wheels under same id so newly imported wheels load fresh
         storage.setWheels(serialized.id, plugin.createWheels());
+        storage.setPackVersion(serialized.id, plugin.version);
         registry.registerPack(plugin);
         switchPack(plugin.id, true);
         onToast(`已热加载主题包：「${plugin.name}」（${serialized.wheels.length} 个转盘）`, 2800);
@@ -838,14 +854,15 @@ export function useSpinPipeline({
     [onToast]
   );
 
-  const moveWheel = useCallback((wheelId: string, dir: 'up' | 'down') => {
+  const reorderWheel = useCallback((fromId: string, toId: string) => {
+    if (fromId === toId) return;
     setWheels((prev) => {
-      const idx = prev.findIndex((w) => w.id === wheelId);
-      const target = dir === 'up' ? idx - 1 : idx + 1;
-      if (idx < 0 || target < 0 || target >= prev.length) return prev;
+      const fromIdx = prev.findIndex((w) => w.id === fromId);
+      const toIdx = prev.findIndex((w) => w.id === toId);
+      if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return prev;
       const next = [...prev];
-      const [item] = next.splice(idx, 1);
-      next.splice(target, 0, item);
+      const [item] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, item);
       return next;
     });
   }, []);
@@ -885,9 +902,10 @@ export function useSpinPipeline({
 
   const resetAllDefaults = useCallback(() => {
     const customs = wheelsRef.current.filter((w) => !presetMap.has(w.id));
+    storage.setPackVersion(packRef.current.id, packRef.current.version);
     setWheels([...packRef.current.createWheels(), ...customs]);
     onToast(`已恢复「${packRef.current.name}」默认题库与权重`);
-  }, [presetMap, onToast]);
+  }, [presetMap, storage, onToast]);
 
   const skipStep = useCallback((wheelId: string) => {
     const target = wheelsRef.current.find((w) => w.id === wheelId);
@@ -1005,7 +1023,7 @@ export function useSpinPipeline({
     updateWheelInline,
     duplicateWheel,
     deleteWheel,
-    moveWheel,
+    reorderWheel,
     createDraftWheel,
     restoreSinglePreset,
     resetAllDefaults,

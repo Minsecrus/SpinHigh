@@ -195,6 +195,76 @@ export default function App({
   const activeWheelRec = activeWheel ? session.records[activeWheel.id] : undefined;
   const activeReqDraws = activeWheel ? resolveDrawCount(activeWheel, session.records) : 1;
 
+  // Build inline display slots for multi-draw ("?? + ??" -> "大学专科 + ??" -> "大学专科 + 大学本科")
+  const resultSlots = useMemo(() => {
+    const autoTrack = settings.autoRecordManualSpin || pipeRunning;
+    const saved =
+      autoTrack && activeWheelRec && !activeWheelRec.skipped ? activeWheelRec.results : [];
+    const savedColors =
+      autoTrack && activeWheelRec && !activeWheelRec.skipped ? activeWheelRec.colors : [];
+
+    if (activeReqDraws <= 1) {
+      if (isSpinning) return [{ text: liveLabel, state: 'rolling' as const }];
+      if (rerollNotice) return [{ text: liveLabel, state: 'reroll' as const }];
+      if (isWinnerShown && liveLabel !== '??') {
+        return [{ text: liveLabel, state: 'just-won' as const, color: savedColors[0] }];
+      }
+      if (saved.length > 0) {
+        return [{ text: saved[0], state: 'filled' as const, color: savedColors[0] }];
+      }
+      return [{ text: liveLabel, state: 'next' as const }];
+    }
+
+    const respinningFull = saved.length >= activeReqDraws && (isSpinning || Boolean(rerollNotice));
+    const base = respinningFull ? [] : saved.slice(0, activeReqDraws);
+    const baseColors = respinningFull ? [] : savedColors.slice(0, activeReqDraws);
+    const filledCount = base.length;
+
+    return Array.from({ length: activeReqDraws }, (_, i) => {
+      if (i < filledCount) {
+        const justWon =
+          isWinnerShown && !isSpinning && !rerollNotice && i === filledCount - 1;
+        return {
+          text: base[i],
+          state: justWon ? ('just-won' as const) : ('filled' as const),
+          color: baseColors[i],
+        };
+      }
+      if (i === filledCount) {
+        if (isSpinning) return { text: liveLabel, state: 'rolling' as const };
+        if (rerollNotice) return { text: liveLabel, state: 'reroll' as const };
+        if (!autoTrack && isWinnerShown && liveLabel !== '??') {
+          return { text: liveLabel, state: 'just-won' as const };
+        }
+        return { text: '??', state: 'next' as const };
+      }
+      return { text: '??', state: 'pending' as const };
+    });
+  }, [
+    activeReqDraws,
+    activeWheelRec,
+    settings.autoRecordManualSpin,
+    pipeRunning,
+    isSpinning,
+    isWinnerShown,
+    rerollNotice,
+    liveLabel,
+  ]);
+
+  const multiSlotSizeClass = useMemo(() => {
+    if (!activeWheel || activeReqDraws <= 1) return '';
+    const lens = activeWheel.options.map((o) => o.label.length).sort((a, b) => a - b);
+    const p85 = lens.length
+      ? lens[Math.min(lens.length - 1, Math.floor(lens.length * 0.85))]
+      : 4;
+    const actualChars = resultSlots.reduce((sum, s) => sum + s.text.length, 0);
+    const estChars =
+      Math.max(actualChars, activeReqDraws * Math.min(p85, 8)) + (activeReqDraws - 1) * 3;
+    if (estChars <= 13) return 'is-multi-lg';
+    if (estChars <= 21) return 'is-multi-md';
+    return 'is-multi-sm';
+  }, [activeWheel, activeReqDraws, resultSlots]);
+
   // Enforce "must finish spinning current wheel before advancing to next"
   const activeWheelCompleted = useMemo(() => {
     if (!activeWheel) return false;
@@ -338,13 +408,42 @@ export default function App({
               </div>
 
               <div className="live-result-wrap">
-                <div
-                  className={`live-result-text ${liveLabel.length > 9 ? 'is-compact' : ''} ${
-                    isWinnerShown ? 'is-winner' : ''
-                  }`}
-                >
-                  {liveLabel}
-                </div>
+                {activeReqDraws > 1 ? (
+                  <div
+                    className={`live-result-slots ${multiSlotSizeClass}`}
+                    aria-live="polite"
+                  >
+                    {resultSlots.map((slot, i) => (
+                      <span key={i} className="live-slot-item">
+                        {i > 0 && (
+                          <span className="live-slot-sep" aria-hidden="true">
+                            +
+                          </span>
+                        )}
+                        <span
+                          className={`live-slot is-${slot.state}`}
+                          style={
+                            slot.color
+                              ? ({ '--slot-color': slot.color } as React.CSSProperties)
+                              : undefined
+                          }
+                        >
+                          {slot.text}
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <div
+                    className={`live-result-text ${
+                      resultSlots[0].text.length > 9 ? 'is-compact' : ''
+                    } ${resultSlots[0].state === 'just-won' ? 'is-winner' : ''} ${
+                      resultSlots[0].state === 'reroll' ? 'is-reroll' : ''
+                    }`}
+                  >
+                    {resultSlots[0].text}
+                  </div>
+                )}
 
                 {rerollNotice && (
                   <div className="reroll-inline-banner">
@@ -352,25 +451,6 @@ export default function App({
                     <span>{rerollNotice}</span>
                   </div>
                 )}
-
-                {!settings.pureRecordMode &&
-                  !rerollNotice &&
-                  activeReqDraws > 1 &&
-                  activeWheelRec &&
-                  !activeWheelRec.skipped &&
-                  activeWheelRec.results.length > 0 && (
-                    <div className="multi-draw-pills">
-                      <span className="multi-pill is-count">
-                        {Math.min(activeWheelRec.results.length, activeReqDraws)}/{activeReqDraws}
-                      </span>
-                      {activeWheelRec.results.map((r, i) => (
-                        <span key={i} className="multi-pill">
-                          <i style={{ background: activeWheelRec.colors[i] || '#E53F52' }} />
-                          {r}
-                        </span>
-                      ))}
-                    </div>
-                  )}
               </div>
 
               <div className="wheel-center-flex" ref={stageWrapRef}>
@@ -619,7 +699,7 @@ export default function App({
           onDuplicate={ctrl.duplicateWheel}
           onDelete={ctrl.deleteWheel}
           onCreate={() => setEditorTarget({ wheel: ctrl.createDraftWheel(), isNew: true })}
-          onMoveWheel={ctrl.moveWheel}
+          onReorderWheel={ctrl.reorderWheel}
         />
 
         {activeWheel && (
@@ -715,13 +795,6 @@ export default function App({
           </div>
 
           <div className="aside-section">
-            <div className="aside-meta-line">
-              <span>
-                {wheels.length} · {doneCount}/{eligibleCount}
-              </span>
-              {doneCount > 0 && <strong>{currentArchetype.title}</strong>}
-            </div>
-
             <div className="aside-icon-bar" role="toolbar" aria-label="快捷操作">
               {!pipeRunning ? (
                 <button
@@ -780,7 +853,7 @@ export default function App({
           {recentRecords.length > 0 && (
             <div className="aside-section">
               <div className="aside-section-head">
-                <span>最近</span>
+                <span className="aside-archetype-title">{currentArchetype.title}</span>
                 <button
                   className="ig-btn is-xs"
                   onClick={() => setActiveTab('profile')}
@@ -793,15 +866,13 @@ export default function App({
               <div className="aside-recent-list">
                 {recentRecords.map((r) => (
                   <div key={r.wheelId} className="aside-recent-row">
-                    <span>{r.wheelTitle.replace(/\([^)]*\)|（[^）]*）/g, '')}</span>
+                    <span>{r.wheelTitle.replace(/\([^)]*\)|（[^）]*）/g, '').trim()}</span>
                     <strong title={r.results.join('、')}>{r.results.join(' / ')}</strong>
                   </div>
                 ))}
               </div>
             </div>
           )}
-
-          <p className="aside-kbd-hint">Space · N · L</p>
         </aside>
       )}
     </div>

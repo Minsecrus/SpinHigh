@@ -40,35 +40,48 @@ const PROVINCES_34: string[] = [
 /** Provinces using 3+3 New Gaokao mode */
 const PROVINCES_33: string[] = ['北京', '天津', '上海', '浙江', '山东', '海南'];
 
-const TIER_7_EXACT: Array<[string, number]> = [
+/** Bell-curve 7-tier weights (sum = 50: 2% / 8% / 20% / 36% / 22% / 10% / 2%) */
+const TIER_7_BELL: Array<[string, number]> = [
   ['SSS', 1],
-  ['S', 3],
-  ['A', 3],
-  ['B', 3],
-  ['C', 3],
-  ['D', 3],
-  ['E', 3],
+  ['S', 4],
+  ['A', 10],
+  ['B', 18],
+  ['C', 11],
+  ['D', 5],
+  ['E', 1],
 ];
 
 const SUBJECTS_9: string[] = [
   '数学', '语文', '英语', '物理', '化学', '生物', '历史', '地理', '政治',
 ];
 
-const ELECTIVES_6: string[] = ['物理', '化学', '生物', '历史', '地理', '政治'];
-
 const CADRES_8: string[] = [
   '班长', '团支书', '纪律委员', '文体委员',
   '学习委员', '组织委员', '卫生委员', '心理委员',
 ];
 
-const SCORE_150_10: string[] = [
+const SCORE_150_LABELS: string[] = [
   '30以下', '30-50', '50-70', '70-90', '90-100',
   '100-110', '110-120', '120-130', '130-140', '140-150',
 ];
 
-const SCORE_100_7: string[] = [
+const SCORE_100_LABELS: string[] = [
   '20以下', '20-40', '40-60', '60-70', '70-80', '80-90', '90-100',
 ];
+
+const scoreBins = (labels: string[], weights: number[]): Array<[string, number]> =>
+  labels.map((lbl, i) => [lbl, weights[i]]);
+
+/** New Gaokao provincial reports: Chinese μ≈105 σ≈15, Math μ≈82 σ≈26, English μ≈96 σ≈24 (sum = 100) */
+const SCORE_CHINESE_150 = scoreBins(SCORE_150_LABELS, [1, 1, 1, 14, 21, 26, 20, 11, 4, 1]);
+const SCORE_MATH_150 = scoreBins(SCORE_150_LABELS, [2, 9, 21, 30, 14, 10, 7, 4, 2, 1]);
+const SCORE_ENGLISH_150 = scoreBins(SCORE_150_LABELS, [1, 3, 11, 26, 17, 15, 12, 8, 4, 3]);
+
+/** Raw 100-pt electives: Phy/Chem/His pre μ≈55 σ≈17, post μ≈60 σ≈16; Bio/Geo/Pol pre μ≈61 σ≈15, post μ≈65 σ≈14 */
+const SCORE_HARD_PRE_100 = scoreBins(SCORE_100_LABELS, [2, 17, 42, 20, 12, 5, 2]);
+const SCORE_HARD_POST_100 = scoreBins(SCORE_100_LABELS, [1, 10, 39, 23, 16, 8, 3]);
+const SCORE_SOFT_PRE_100 = scoreBins(SCORE_100_LABELS, [1, 8, 38, 25, 17, 8, 3]);
+const SCORE_SOFT_POST_100 = scoreBins(SCORE_100_LABELS, [1, 4, 31, 28, 22, 10, 4]);
 
 const SCORE_750_LABELS: string[] = [
   '700以上', '680', '660', '640', '620', '600', '580',
@@ -76,19 +89,24 @@ const SCORE_750_LABELS: string[] = [
   '420', '400', '380', '360', '340', '320', '300以下',
 ];
 
-/** Exact integer weights measured from W064/W065/W068/W069 (普通学校, sum = 50 -> 2%/4%/6%/8%) */
+/**
+ * Calibrated against 2024 Guangdong Gaokao score-frequency tables (720k candidates; 32% key + 68% regular mix):
+ * combined >=660 ~1.8% (985 ~1.7%), >=600 ~7.4% (211 ~5.2%), >=460 ~47.6% (本科 ~45%), <310 ~8.3%.
+ * Floor weight = 1 (0.5%) so extreme tail sectors stay visible & drawable.
+ */
+/** Regular school pool (μ≈400, σ≈76, sum = 200) */
 const WEIGHTS_REGULAR_750 = [
-  1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 4, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1,
+  1, 1, 1, 1, 1, 1, 1, 2, 4, 6, 9, 12, 15, 18, 19, 20, 19, 18, 15, 12, 24,
 ];
 
-/** Higher-centered bell weights for 重点学校 (sum = 62, peaking at 580–640) */
+/** Provincial + municipal key school pool (μ≈535, σ≈58, sum = 200) */
 const WEIGHTS_KEY_750 = [
-  3, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  1, 1, 3, 5, 9, 15, 20, 24, 26, 25, 23, 18, 12, 7, 4, 2, 1, 1, 1, 1, 1,
 ];
 
-/** Exact integer weights measured from ex_repeat_sc (复读后的高考分数, sum = 68) */
+/** Repeat-year pool shifted up by ~35–45 pts over blended baseline (μ≈485, σ≈72, sum = 200) */
 const WEIGHTS_REPEAT_750 = [
-  2, 3, 4, 5, 6, 6, 6, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1,
+  1, 1, 1, 2, 4, 6, 9, 13, 17, 19, 21, 21, 21, 18, 15, 11, 8, 5, 3, 2, 2,
 ];
 
 const score750 = (weights: number[]): Array<[string, number]> =>
@@ -133,15 +151,20 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'basic',
       PROVINCES_34,
       undefined,
-      '原视频精确还原：34 个省级行政区等权分布'
+      '34 个省级行政区保持等权，避免小人口省份扇区过窄'
     ),
     w(
       'hometown_type',
       '成长所在地',
       'basic',
-      ['省会城市', '普通地级市', '县城城区', '乡镇农村'],
+      [
+        ['省会城市', 18],
+        ['普通地级市', 24],
+        ['县城城区', 24],
+        ['乡镇农村', 34],
+      ],
       undefined,
-      '原视频精确还原：4 项等权'
+      '参考七人普城镇化率 63.89% 与普高生源分布：城镇 66% / 乡镇农村 34%'
     ),
     w(
       'gender',
@@ -149,56 +172,56 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'basic',
       ['男', '女'],
       { badge: '决定身高体重分支' },
-      '原视频精确还原：1:1 等权'
+      '参考教育部统计公报：普通高中在校女生稳定在 49%–50.2%，保持 1:1'
     ),
     w(
       'height_m',
-      '身高cm(男)',
+      '身高 cm (男)',
       'basic',
       [
         ['155以下', 1],
-        ['155-165', 1],
-        ['165-170', 2],
-        ['170-175', 2],
-        ['175-180', 2],
-        ['180-190', 2],
+        ['155-165', 8],
+        ['165-170', 20],
+        ['170-175', 31],
+        ['175-180', 25],
+        ['180-190', 14],
         ['190以上', 1],
       ],
       {
         badge: '仅男生',
         conditions: [{ wheelId: 'gender', op: 'equals', value: '男', reason: '性别为女，跳过男生身高' }],
       },
-      '未触发分支补全（对应原列表 7 个选项），权重可随时微调'
+      '参考 WS/T 612—2018 与《柳叶刀》2020 (μ≈173.5 cm, σ≈6.2 cm，极端档保底 1%)'
     ),
     w(
       'height_f',
-      '身高cm（女）',
+      '身高 cm (女)',
       'basic',
       [
         ['140以下', 1],
-        ['140-150', 1],
-        ['150-160', 2],
-        ['160-170', 2],
-        ['170-180', 2],
-        ['180-190', 2],
-        ['190以上', 2],
+        ['140-150', 2],
+        ['150-160', 37],
+        ['160-170', 52],
+        ['170-180', 6],
+        ['180-190', 1],
+        ['190以上', 1],
       ],
       {
         badge: '仅女生',
         conditions: [{ wheelId: 'gender', op: 'equals', value: '女', reason: '性别为男，跳过女生身高' }],
       },
-      '原视频像素精确还原：权重 1:1:2:2:2:2:2'
+      '参考 WS/T 612—2018 与《柳叶刀》2020 (μ≈161.5 cm, σ≈5.6 cm，极端档保底 1%)'
     ),
     w(
       'weight_m',
-      '体重kg（男）',
+      '体重 kg (男)',
       'basic',
       [
-        ['50以下', 1],
-        ['50-60', 2],
-        ['60-70', 2],
-        ['70-80', 2],
-        ['80-90', 2],
+        ['50以下', 7],
+        ['50-60', 26],
+        ['60-70', 33],
+        ['70-80', 22],
+        ['80-90', 9],
         ['90-100', 2],
         ['100以上', 1],
       ],
@@ -206,34 +229,34 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
         badge: '仅男生',
         conditions: [{ wheelId: 'gender', op: 'equals', value: '男', reason: '性别为女，跳过男生体重' }],
       },
-      '未触发分支补全（对应原列表 7 个选项），参考女生 1:2:2:2:2:2:1 权重'
+      '参考《中国居民营养与慢性病状况报告》及 WS/T 586 (中位数≈65 kg，右偏对数正态)'
     ),
     w(
       'weight_f',
-      '体重kg（女）',
+      '体重 kg (女)',
       'basic',
       [
-        ['40以下', 1],
-        ['40-50', 2],
-        ['50-60', 2],
-        ['60-70', 2],
-        ['70-80', 2],
-        ['80-90', 2],
+        ['40以下', 3],
+        ['40-50', 28],
+        ['50-60', 43],
+        ['60-70', 20],
+        ['70-80', 4],
+        ['80-90', 1],
         ['90以上', 1],
       ],
       {
         badge: '仅女生',
         conditions: [{ wheelId: 'gender', op: 'equals', value: '女', reason: '性别为男，跳过女生体重' }],
       },
-      '原视频像素精确还原：权重 1:2:2:2:2:2:1'
+      '参考《中国居民营养与慢性病状况报告》及 WS/T 586 (中位数≈54 kg，右偏对数正态)'
     ),
     w(
       'appearance',
       '外貌',
       'basic',
-      TIER_7_EXACT,
+      TIER_7_BELL,
       undefined,
-      '原视频像素精确还原：SSS 为 1，其余 S~E 各为 3（SSS 约 5.3%）'
+      '正态 7 档钟形分布：SSS 2% / S 8% / A 20% / B 36% / C 22% / D 10% / E 2%'
     ),
 
     // ===== 2. 家庭背景 =====
@@ -243,20 +266,28 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'family',
       [
         ['孤儿', 1],
-        ['单亲家庭', 5],
-        ['重组家庭', 5],
-        ['留守家庭', 5],
-        ['正常家庭', 15],
-        ['弟弟妹妹众多', 5],
+        ['单亲家庭', 10],
+        ['重组家庭', 4],
+        ['留守家庭', 9],
+        ['正常家庭', 68],
+        ['弟弟妹妹众多', 8],
       ],
       { badge: '影响父母学历次数' },
-      '原视频像素精确还原：权重 1:5:5:5:15:5（正常家庭 41.7%，孤儿 2.8%）'
+      '参考民政部孤儿统计、七人普留守儿童与 CFPS 家庭结构调研 (正常家庭 68%，孤儿保底 1%)'
     ),
     w(
       'parent_edu',
-      '父母学历(抽两次，单亲抽一次)',
+      '父母学历 (抽两次，单亲抽一次)',
       'family',
-      ['文盲', '小学', '初中', '高中或中专', '大学本科', '大学专科', '研究生'],
+      [
+        ['文盲', 1],
+        ['小学', 15],
+        ['初中', 38],
+        ['高中或中专', 22],
+        ['大学本科', 11],
+        ['大学专科', 11],
+        ['研究生', 2],
+      ],
       {
         badge: '动态 1~2 次',
         conditions: [
@@ -274,39 +305,39 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
         },
         uniqueDraws: false,
       },
-      '原视频精确还原：7 项等权（顺序严格保留 大学本科 在 大学专科 之前）'
+      '参考《中国人口普查年鉴-2020》40–49 岁学历分布 (保留 大学本科 在 大学专科 之前)'
     ),
     w(
       'economy',
       '经济水平',
       'family',
       [
-        ['SSS（请输入文本）', 1],
-        ['S（富甲一方）', 3],
-        ['A（小有资产）', 3],
-        ['B（平凡小康）', 3],
-        ['C（生活拮据）', 3],
-        ['D（家徒四壁）', 3],
-        ['E（负债累累）', 2],
+        ['SSS (请输入文本)', 1],
+        ['S (富甲一方)', 3],
+        ['A (小有资产)', 11],
+        ['B (平凡小康)', 40],
+        ['C (生活拮据)', 28],
+        ['D (家徒四壁)', 12],
+        ['E (负债累累)', 5],
       ],
       undefined,
-      '原视频像素精确还原：权重 1:3:3:3:3:3:2'
+      '居民收入右偏金字塔分布：B/C 合计 68%，顶层 SSS 1% / S 3%'
     ),
     w(
       'family_relation',
       '家庭关系',
       'family',
       [
-        ['SSS（神仙家庭）', 1],
-        ['S（和谐友爱）', 3],
-        ['A（寻常温馨）', 3],
-        ['B（小有争执）', 3],
-        ['C（冷漠疏离）', 3],
-        ['D（冲突紧张）', 3],
-        ['E（水火不容）', 3],
+        ['SSS (神仙家庭)', 2],
+        ['S (和谐友爱)', 7],
+        ['A (寻常温馨)', 16],
+        ['B (小有争执)', 13],
+        ['C (冷漠疏离)', 6],
+        ['D (冲突紧张)', 4],
+        ['E (水火不容)', 2],
       ],
       undefined,
-      '原视频像素精确还原：权重 1:3:3:3:3:3:3（注：原视频 E（）括号为空，此处补全可读文案）'
+      '温和偏正分布：寻常温馨与小有争执占 58%，两极各 4%'
     ),
 
     // ===== 3. 天赋性格 =====
@@ -314,72 +345,72 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'iq',
       '智商',
       'talent',
-      TIER_7_EXACT,
+      TIER_7_BELL,
       undefined,
-      '原视频像素精确还原：权重 1:3:3:3:3:3:3'
+      '正态 7 档钟形分布：SSS 2% / S 8% / A 20% / B 36% / C 22% / D 10% / E 2%'
     ),
     w(
       'eq',
       '情商',
       'talent',
-      TIER_7_EXACT,
+      TIER_7_BELL,
       undefined,
-      '原视频像素精确还原：权重 1:3:3:3:3:3:3'
+      '正态 7 档钟形分布：SSS 2% / S 8% / A 20% / B 36% / C 22% / D 10% / E 2%'
     ),
     w(
       'memory',
       '记忆力',
       'talent',
-      TIER_7_EXACT,
+      TIER_7_BELL,
       undefined,
-      '原视频像素精确还原：权重 1:3:3:3:3:3:3'
+      '正态 7 档钟形分布：SSS 2% / S 8% / A 20% / B 36% / C 22% / D 10% / E 2%'
     ),
     w(
       'expression',
       '表达能力',
       'talent',
-      TIER_7_EXACT,
+      TIER_7_BELL,
       undefined,
-      '原视频像素精确还原：权重 1:3:3:3:3:3:3'
+      '正态 7 档钟形分布：SSS 2% / S 8% / A 20% / B 36% / C 22% / D 10% / E 2%'
     ),
     w(
       'physique',
       '身体素质',
       'talent',
       [
-        ['SSS（铁人）', 1],
-        ['S（强壮）', 3],
-        ['A（健康）', 3],
-        ['B（偶有小病）', 3],
-        ['C（弱不禁风）', 3],
-        ['D（医院常客）', 3],
-        ['E（病痛缠身）', 3],
+        ['SSS (铁人)', 1],
+        ['S (强壮)', 6],
+        ['A (健康)', 19],
+        ['B (偶有小病)', 14],
+        ['C (弱不禁风)', 6],
+        ['D (医院常客)', 3],
+        ['E (病痛缠身)', 1],
       ],
       undefined,
-      '原视频像素精确还原：权重 1:3:3:3:3:3:3'
+      '青少年体质分布：健康/偶有小病占 66%，极强与重病各 2%'
     ),
     w(
       'emotion_traits',
-      '情绪特点(抽两个)',
+      '情绪特点 (抽两个)',
       'talent',
       [
         '乐观', '悲观', '易怒', '焦虑', '麻木', '元气',
         '抑郁', '松弛', '紧绷', '多愁善感', '面无表情',
       ],
-      { drawCount: 2, uniqueDraws: true, badge: '不重复抽2个' },
-      '原视频精确还原：11 项等权'
+      { drawCount: 2, uniqueDraws: true, badge: '不重复抽 2 个' },
+      '11 项等权，保留性格组合多样性'
     ),
     w(
       'behavior_habits',
-      '行为习惯(抽两个)',
+      '行为习惯 (抽两个)',
       'talent',
       [
         '爱摆烂', '卷王', '怕麻烦', '爱操心', '摸鱼', '劳模',
         '急性子', '慢半拍', '拖延症', '强迫症', '完美主义', '空想派',
         '天然呆', '嘴硬', '老好人', '讨好型', '记仇', '杠精',
       ],
-      { drawCount: 2, uniqueDraws: true, badge: '不重复抽2个' },
-      '原视频精确还原：18 项等权'
+      { drawCount: 2, uniqueDraws: true, badge: '不重复抽 2 个' },
+      '18 项等权，保留行为标签多样性'
     ),
     w(
       'social_trait',
@@ -397,63 +428,68 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'school',
       [
         ['SSS', 1],
-        ['S', 2],
-        ['A', 3],
-        ['B', 3],
-        ['C', 3],
-        ['D', 3],
-        ['E', 3],
+        ['S', 5],
+        ['A', 11],
+        ['B', 17],
+        ['C', 10],
+        ['D', 4],
+        ['E', 2],
       ],
       undefined,
-      '原视频像素精确还原：权重 1:2:3:3:3:3:3'
+      '普职分流后普高生源钟形分布：SSS 2% / S 10% / A 22% / B 34% / C 20% / D 8% / E 4%'
     ),
     w(
       'high_school_level',
       '高中学校水平',
       'school',
       [
-        ['省级重点', 1],
-        ['市级重点', 3],
-        ['次级水平', 3],
-        ['一般水平', 3],
-        ['差点没考上', 3],
+        ['省级重点', 10],
+        ['市级重点', 22],
+        ['次级水平', 24],
+        ['一般水平', 30],
+        ['差点没考上', 14],
       ],
       { badge: '决定模考分数池' },
-      '原视频像素精确还原：权重 1:3:3:3:3（省级重点约 7.7%）'
+      '参考教育部统计公报：省示范性高中约占 7%–10% (重点池合计 32%，普通池 68%)'
     ),
     w(
       'school_management',
       '学校管理模式',
       'school',
-      ['自由轻松', '松紧有度', '纪律严苛', '衡水模式'],
+      [
+        ['自由轻松', 2],
+        ['松紧有度', 7],
+        ['纪律严苛', 8],
+        ['衡水模式', 3],
+      ],
       undefined,
-      '原视频精确还原：4 项等权'
+      '普高管理模式估算：松紧有度 35% / 纪律严苛 40% / 衡水模式 15% / 自由轻松 10%'
     ),
     w(
       'home_distance',
       '家离学校距离',
       'school',
       [
-        ['不到100m', 1],
-        ['1km以内', 3],
-        ['1-3km', 4],
-        ['3-10km', 4],
-        ['10-30km', 3],
-        ['30km以外', 3],
+        ['不到100m', 2],
+        ['1km以内', 6],
+        ['1-3km', 12],
+        ['3-10km', 14],
+        ['10-30km', 10],
+        ['30km以外', 6],
       ],
       undefined,
-      '原视频像素精确还原：权重 1:3:4:4:3:3'
+      '通勤半径钟形分布：1–10 km 占 52%，30 km 以外 12%'
     ),
     w(
       'boarding',
       '是否住校',
       'school',
       [
-        ['是', 1],
-        ['否', 2],
+        ['是', 11],
+        ['否', 9],
       ],
       undefined,
-      '原视频像素精确还原：是 33.3% / 否 66.7%（1:2）'
+      '参考教育部公报与县域高中调研：全国普高综合寄宿率约 55%'
     ),
     w(
       'key_class',
@@ -461,42 +497,59 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'school',
       [
         ['是', 1],
-        ['否', 5],
+        ['否', 4],
       ],
       undefined,
-      '原视频像素精确还原：是 16.7% / 否 83.3%（1:5）'
+      '常规普高重点/实验班比例：约 20% (1:4)'
     ),
     w(
       'homeroom_teacher',
       '班主任教什么',
       'school',
-      SUBJECTS_9,
+      [
+        ['数学', 24],
+        ['语文', 19],
+        ['英语', 22],
+        ['物理', 10],
+        ['化学', 8],
+        ['生物', 6],
+        ['历史', 4],
+        ['地理', 4],
+        ['政治', 3],
+      ],
       undefined,
-      '原视频精确还原：9 科等权'
+      '参考中学师资调研：语数外主科占 65%，理化生 24%，政史地 11%'
     ),
     w(
       'is_specialty',
       '是否为特长生',
       'school',
       [
-        ['是', 1],
-        ['否', 5],
+        ['是', 3],
+        ['否', 22],
       ],
       undefined,
-      '原视频像素精确还原：是 16.7% / 否 83.3%（1:5）'
+      '参考 2024 全国艺考 (约 101.6 万) 及体育/竞赛生占比：约 12%'
     ),
     w(
       'specialty_type',
       '特长生类型',
       'school',
-      ['体育', '美术', '音乐', '舞蹈', '播音主持', '学科竞赛'],
+      [
+        ['体育', 20],
+        ['美术', 45],
+        ['音乐', 18],
+        ['舞蹈', 6],
+        ['播音主持', 6],
+        ['学科竞赛', 5],
+      ],
       {
         badge: '仅特长生',
         conditions: [
           { wheelId: 'is_specialty', op: 'equals', value: '是', reason: '非特长生，已跳过' },
         ],
       },
-      '未触发分支补全（对应原列表 6 个选项），可自由编辑'
+      '参考 2024 艺考比例 (美术 52%、音乐 20.7%、舞蹈 5.7%、播音 5.7%) 并计入体育与竞赛'
     ),
     w(
       'run_cadre_pre',
@@ -504,10 +557,10 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'school',
       [
         ['是', 1],
-        ['否', 2],
+        ['否', 3],
       ],
       undefined,
-      '原视频还原：是 1 / 否 2'
+      '按 50 人班约 8 名班委及竞选参与度：25% / 75%'
     ),
     w(
       'cadre',
@@ -520,7 +573,7 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'run_cadre_pre', op: 'equals', value: '是', reason: '未竞选班干部，已跳过' },
         ],
       },
-      '原视频精确还原：8 项等权'
+      '每班 8 个常规班委岗位等权'
     ),
     w(
       'run_rep_pre',
@@ -528,10 +581,10 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'school',
       [
         ['是', 1],
-        ['否', 2],
+        ['否', 3],
       ],
       undefined,
-      '原视频像素精确还原：是 33.3% / 否 66.7%（1:2）'
+      '高一 9 科课代表占常规班级约 25%'
     ),
     w(
       'rep_pre',
@@ -544,31 +597,31 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'run_rep_pre', op: 'equals', value: '是', reason: '未竞选课代表，已跳过' },
         ],
       },
-      '原视频精确还原：9 科等权'
+      '9 门学科岗位等权'
     ),
 
     // ===== 5. 选科前成绩 =====
-    w('score_pre_math', '数学分数（选科前）', 'scores', SCORE_150_10, { meta: { scoreMax: 150 } }, '原视频精确还原：10 档等权'),
-    w('score_pre_chinese', '语文分数（选科前）', 'scores', SCORE_150_10, { meta: { scoreMax: 150 } }, '原视频精确还原：10 档等权'),
-    w('score_pre_english', '英语分数（选科前）', 'scores', SCORE_150_10, { meta: { scoreMax: 150 } }, '原视频精确还原：10 档等权'),
-    w('score_pre_physics', '物理分数（选科前）', 'scores', SCORE_100_7, { meta: { scoreMax: 100 } }, '原视频精确还原：7 档等权'),
-    w('score_pre_chemistry', '化学分数（选科前）', 'scores', SCORE_100_7, { meta: { scoreMax: 100 } }, '原视频精确还原：7 档等权'),
-    w('score_pre_biology', '生物分数（选科前）', 'scores', SCORE_100_7, { meta: { scoreMax: 100 } }, '原视频精确还原：7 档等权'),
-    w('score_pre_history', '历史分数（选科前）', 'scores', SCORE_100_7, { meta: { scoreMax: 100 } }, '原视频精确还原：7 档等权'),
-    w('score_pre_geography', '地理分数（选科前）', 'scores', SCORE_100_7, { meta: { scoreMax: 100 } }, '原视频精确还原：7 档等权'),
-    w('score_pre_politics', '政治分数（选科前）', 'scores', SCORE_100_7, { meta: { scoreMax: 100 } }, '原视频精确还原：7 档等权'),
+    w('score_pre_math', '数学分数 (选科前)', 'scores', SCORE_MATH_150, { meta: { scoreMax: 150 } }, '参考新高考学科评价报告：μ≈82, σ≈26 (区分度最大)'),
+    w('score_pre_chinese', '语文分数 (选科前)', 'scores', SCORE_CHINESE_150, { meta: { scoreMax: 150 } }, '参考新高考学科评价报告：μ≈105, σ≈15 (高分段收敛)'),
+    w('score_pre_english', '英语分数 (选科前)', 'scores', SCORE_ENGLISH_150, { meta: { scoreMax: 150 } }, '参考新高考学科评价报告：μ≈96, σ≈24'),
+    w('score_pre_physics', '物理分数 (选科前)', 'scores', SCORE_HARD_PRE_100, { meta: { scoreMax: 100 } }, '参考新高考原始分分布：全体高一 μ≈55, σ≈17'),
+    w('score_pre_chemistry', '化学分数 (选科前)', 'scores', SCORE_HARD_PRE_100, { meta: { scoreMax: 100 } }, '参考新高考原始分分布：全体高一 μ≈55, σ≈17'),
+    w('score_pre_biology', '生物分数 (选科前)', 'scores', SCORE_SOFT_PRE_100, { meta: { scoreMax: 100 } }, '参考新高考原始分分布：全体高一 μ≈61, σ≈15'),
+    w('score_pre_history', '历史分数 (选科前)', 'scores', SCORE_HARD_PRE_100, { meta: { scoreMax: 100 } }, '参考新高考原始分分布：全体高一 μ≈55, σ≈17'),
+    w('score_pre_geography', '地理分数 (选科前)', 'scores', SCORE_SOFT_PRE_100, { meta: { scoreMax: 100 } }, '参考新高考原始分分布：全体高一 μ≈61, σ≈15'),
+    w('score_pre_politics', '政治分数 (选科前)', 'scores', SCORE_SOFT_PRE_100, { meta: { scoreMax: 100 } }, '参考新高考原始分分布：全体高一 μ≈61, σ≈15'),
 
     // ===== 6. 选科分班 =====
     w(
       'subject_dir_312',
-      '选科方向（3+1+2）',
+      '选科方向 (3+1+2)',
       'subjects',
       [
-        ['物理方向', 5],
-        ['历史方向', 1],
+        ['物理方向', 16],
+        ['历史方向', 9],
       ],
       {
-        badge: '3+1+2省份',
+        badge: '3+1+2 省份',
         conditions: [
           {
             wheelId: 'province',
@@ -578,19 +631,19 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           },
         ],
       },
-      '原视频像素精确还原：物理方向 83.3% / 历史方向 16.7%（5:1）'
+      '参考 2024–2025 粤/湘/冀/川四省统考数据：物理类约 64% / 历史类约 36%'
     ),
     w(
       'subject_phy_312',
-      '物理方向（3+1+2）',
+      '物理方向 (3+1+2)',
       'subjects',
       [
-        ['物化生', 11],
-        ['物化地', 3],
-        ['物化政', 3],
-        ['物生地', 2],
-        ['物生政', 2],
-        ['物地政', 1],
+        ['物化生', 45],
+        ['物化地', 24],
+        ['物化政', 15],
+        ['物生地', 9],
+        ['物生政', 4],
+        ['物地政', 3],
       ],
       {
         badge: '仅物理方向',
@@ -598,19 +651,19 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'subject_dir_312', op: 'equals', value: '物理方向', reason: '非物理方向，已跳过' },
         ],
       },
-      '原视频像素精确还原：权重 11:3:3:2:2:1（物化生占 50%）'
+      '参考物化绑定新政后选科趋势：物化组合占 84% (物化生 45% 居首)'
     ),
     w(
       'subject_his_312',
-      '历史方向（3+1+2）',
+      '历史方向 (3+1+2)',
       'subjects',
       [
-        ['史政地', 8],
-        ['史政生', 4],
-        ['史地生', 4],
-        ['史化政', 2],
-        ['史化地', 2],
-        ['史化生', 1],
+        ['史政地', 44],
+        ['史政生', 22],
+        ['史地生', 20],
+        ['史化政', 6],
+        ['史化地', 5],
+        ['史化生', 3],
       ],
       {
         badge: '仅历史方向',
@@ -618,17 +671,24 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'subject_dir_312', op: 'equals', value: '历史方向', reason: '非历史方向，已跳过' },
         ],
       },
-      '未触发分支补全（对应原列表 6 个选项），贴近真实选科比例'
+      '参考新高考历史类选科结构：史政地 44% 为绝对主力，跨选化学合计 14%'
     ),
     w(
       'subject_33',
-      '选科方向（3+3）(抽三次)',
+      '选科方向 (3+3，抽三次)',
       'subjects',
-      ELECTIVES_6,
+      [
+        ['物理', 19],
+        ['化学', 18],
+        ['生物', 20],
+        ['历史', 14],
+        ['地理', 17],
+        ['政治', 12],
+      ],
       {
         drawCount: 3,
         uniqueDraws: true,
-        badge: '3+3省份 · 抽3科',
+        badge: '3+3 省份 · 抽 3 科',
         conditions: [
           {
             wheelId: 'province',
@@ -638,7 +698,7 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           },
         ],
       },
-      '对应原列表 6 科不重复抽 3 次（适用于京津沪浙鲁琼）'
+      '适用于京津沪浙鲁琼，物化生与地理选考权重略高于史政'
     ),
     w(
       'run_cadre_post',
@@ -646,14 +706,14 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'subjects',
       [
         ['是', 1],
-        ['否', 3],
+        ['否', 4],
       ],
       undefined,
-      '原视频像素精确还原：是 25% / 否 75%（1:3）'
+      '分班后约 20% 担任或竞选班委 (1:4)'
     ),
     w(
       'cadre_post',
-      '选为什么班干部（选科后）',
+      '选为什么班干部 (选科后)',
       'subjects',
       CADRES_8,
       {
@@ -662,7 +722,7 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'run_cadre_post', op: 'equals', value: '是', reason: '分班后未竞选班干部，已跳过' },
         ],
       },
-      '原视频精确还原：8 项等权'
+      '8 个班委岗位等权'
     ),
     w(
       'run_rep_post',
@@ -670,14 +730,14 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'subjects',
       [
         ['是', 1],
-        ['否', 2],
+        ['否', 4],
       ],
       undefined,
-      '原视频像素精确还原：是 33.3% / 否 66.7%（1:2）'
+      '选科后 6 科课代表占班级约 20% (1:4)'
     ),
     w(
       'rep_post',
-      '选为什么课代表(未选科目重抽)',
+      '选为什么课代表 (未选科目重抽)',
       'subjects',
       SUBJECTS_9,
       {
@@ -692,7 +752,7 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           maxRetries: 12,
         },
       },
-      '原视频精确还原：9 科等权，流水线自动过滤未选修科目'
+      '9 科等权，流水线自动过滤未选修科目'
     ),
 
     // ===== 7. 日常作息 =====
@@ -700,15 +760,32 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'school_arrive_time',
       '学校规定到校时间',
       'routine',
-      ['6:00', '6:20', '6:40', '7:00', '7:20'],
+      [
+        ['6:00', 2],
+        ['6:20', 4],
+        ['6:40', 6],
+        ['7:00', 8],
+        ['7:20', 5],
+      ],
       undefined,
-      '原视频精确还原：5 项等权'
+      '参考普高早自习作息调研：集中在 6:40–7:20 (合计 76%)'
     ),
     w(
       'wakeup_time',
-      '自己起床时间(晚于到校时间重抽)',
+      '自己起床时间 (晚于到校时间重抽)',
       'routine',
-      ['3:30', '4:00', '4:30', '4:50', '5:10', '5:30', '5:50', '6:10', '6:30', '6:50'],
+      [
+        ['3:30', 1],
+        ['4:00', 1],
+        ['4:30', 1],
+        ['4:50', 2],
+        ['5:10', 3],
+        ['5:30', 7],
+        ['5:50', 10],
+        ['6:10', 12],
+        ['6:30', 9],
+        ['6:50', 4],
+      ],
       {
         badge: '晚于到校自动重抽',
         rerollConstraint: {
@@ -718,21 +795,35 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           maxRetries: 10,
         },
       },
-      '原视频精确还原：10 项等权，晚于到校时间自动重抽'
+      '参考《中国国民健康睡眠白皮书》：5:30–6:30 占 76%，凌晨 3:30–4:30 保底各 2%'
     ),
     w(
       'school_leave_time',
       '放学时间',
       'routine',
-      ['21:30', '22:00', '22:30'],
+      [
+        ['21:30', 3],
+        ['22:00', 5],
+        ['22:30', 2],
+      ],
       undefined,
-      '原视频精确还原：3 项等权'
+      '参考普高晚自习调研：22:00 最常见 (50%)'
     ),
     w(
       'bed_time',
-      '一般入睡时间(早于放学时间重抽)',
+      '一般入睡时间 (早于放学时间重抽)',
       'routine',
-      ['22:00', '22:30', '23:00', '23:30', '0:00', '0:30', '1:00', '1:30', '2:00'],
+      [
+        ['22:00', 2],
+        ['22:30', 5],
+        ['23:00', 12],
+        ['23:30', 13],
+        ['0:00', 9],
+        ['0:30', 4],
+        ['1:00', 2],
+        ['1:30', 2],
+        ['2:00', 1],
+      ],
       {
         badge: '早于放学自动重抽',
         rerollConstraint: {
@@ -742,7 +833,7 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           maxRetries: 10,
         },
       },
-      '原视频精确还原：9 项等权（凌晨 0:00~2:00 自动识别为放学之后）'
+      '参考睡眠调研 (均睡 6.5–7.2 h)：23:00–0:00 占 68%，凌晨 2:00 占 2%'
     ),
 
     // ===== 8. 校园生活 =====
@@ -761,14 +852,18 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'sports_count',
       '参加几次',
       'campus',
-      ['1', '2', '3'],
+      [
+        ['1', 5],
+        ['2', 3],
+        ['3', 2],
+      ],
       {
         badge: '决定项目/名次次数',
         conditions: [
           { wheelId: 'join_sports', op: 'equals', value: '是', reason: '未报名校运会，已跳过' },
         ],
       },
-      '原视频精确还原：3 项等权'
+      '递减分布：1 次 50% / 2 次 30% / 3 次 20%'
     ),
     w(
       'sports_event',
@@ -787,19 +882,19 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
         },
         uniqueDraws: true,
       },
-      '原视频精确还原：9 项等权'
+      '9 项田径项目等权'
     ),
     w(
       'sports_rank',
-      '获得名次(参加几次转几次)',
+      '获得名次 (参加几次转几次)',
       'campus',
       [
         ['冠军', 1],
         ['亚军', 1],
         ['季军', 1],
         ['4-5名', 2],
-        ['6-8名', 2],
-        ['未进决赛', 3],
+        ['6-8名', 3],
+        ['未进决赛', 12],
       ],
       {
         badge: '动态 1~3 次',
@@ -813,7 +908,7 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
         },
         uniqueDraws: false,
       },
-      '原视频像素还原：权重 1:1:1:2:2:3（未进决赛 30%）'
+      '按年级单项 20+ 参赛规模取前 8 决赛：未进决赛 60%，前三各 5%'
     ),
     w(
       'join_arts',
@@ -821,10 +916,10 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'campus',
       [
         ['是', 1],
-        ['否', 2],
+        ['否', 3],
       ],
       undefined,
-      '原视频像素精确还原：是 33.3% / 否 66.7%（1:2）'
+      '校级文艺汇演/社团登台比例约 25% (1:3)'
     ),
     w(
       'arts_type',
@@ -837,19 +932,19 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'join_arts', op: 'equals', value: '是', reason: '未参与文艺活动，已跳过' },
         ],
       },
-      '未触发分支补全（对应原列表 4 个选项），可自由编辑'
+      '4 类常见校园文艺节目等权'
     ),
     w(
       'arts_award',
-      '获得奖项(参与文艺活动)',
+      '获得奖项 (参与文艺活动)',
       'campus',
       [
         ['特等奖', 1],
-        ['一等奖', 1],
-        ['二等奖', 2],
-        ['三等奖', 2],
-        ['优秀奖', 2],
-        ['未获奖', 3],
+        ['一等奖', 2],
+        ['二等奖', 4],
+        ['三等奖', 5],
+        ['优秀奖', 4],
+        ['未获奖', 9],
       ],
       {
         badge: '仅参与文艺活动',
@@ -857,7 +952,7 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'join_arts', op: 'equals', value: '是', reason: '未参与文艺活动，已跳过' },
         ],
       },
-      '未触发分支补全（对应原列表 6 个选项），参考校运会阶梯权重'
+      '校园评奖阶梯分布：特等 4% / 一等 8% / 二等 16% / 三等 20% / 优秀 16% / 未获奖 36%'
     ),
     w(
       'friend_count',
@@ -865,37 +960,43 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'campus',
       [
         ['0', 1],
-        ['1', 2],
-        ['2', 2],
-        ['3', 2],
-        ['一大群', 1],
+        ['1', 4],
+        ['2', 6],
+        ['3', 6],
+        ['一大群', 3],
       ],
       undefined,
-      '原视频像素精确还原：权重 1:2:2:2:1'
+      '核心密友数量钟形分布：2–3 个占 60%，无密友 5%'
     ),
     w(
       'best_friend_rel',
       '和最好的朋友的关系',
       'campus',
-      ['高山流水', '形影不离', '平平常常', '渐行渐远', '狠心决裂'],
+      [
+        ['高山流水', 3],
+        ['形影不离', 5],
+        ['平平常常', 7],
+        ['渐行渐远', 4],
+        ['狠心决裂', 1],
+      ],
       {
-        badge: '需≥1个朋友',
+        badge: '需 ≥ 1 个朋友',
         conditions: [
           { wheelId: 'friend_count', op: 'notEquals', value: '0', reason: '朋友数量为 0，已跳过' },
         ],
       },
-      '原视频精确还原：5 项等权'
+      '多数维持亲密或平稳 (75%)，狠心决裂 5%'
     ),
     w(
       'dated',
       '是否谈过恋爱',
       'campus',
       [
-        ['是', 1],
-        ['否', 5],
+        ['是', 3],
+        ['否', 7],
       ],
       undefined,
-      '原视频像素精确还原：是 16.7% / 否 83.3%（1:5）'
+      '参考中国青少年研究中心调研 (一二线 38%–49%，折算全国含县中约 30%)'
     ),
     w(
       'love_count',
@@ -914,7 +1015,7 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'dated', op: 'equals', value: '是', reason: '未谈过恋爱，已跳过' },
         ],
       },
-      '未触发分支补全（对应原列表 5 个选项）'
+      '右偏递减分布：1–2 次占 66.7%'
     ),
     w(
       'love_outcome',
@@ -922,7 +1023,7 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'campus',
       [
         ['是', 1],
-        ['否', 4],
+        ['否', 9],
       ],
       {
         badge: '仅谈过恋爱',
@@ -930,20 +1031,20 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'dated', op: 'equals', value: '是', reason: '未谈过恋爱，已跳过' },
         ],
       },
-      '未触发分支补全（对应原列表 2 个选项，默认 1:4）'
+      '校园恋情步入婚姻比例较低：设 10% / 90% (保留浪漫彩蛋)'
     ),
     w(
       'teacher_attitude',
       '老师对你的态度',
       'campus',
       [
-        ['偏爱有加', 2],
-        ['重点关注', 3],
-        ['寻常态度', 3],
+        ['偏爱有加', 3],
+        ['重点关注', 6],
+        ['寻常态度', 10],
         ['刻意回避', 1],
       ],
       undefined,
-      '原视频像素精确还原：权重 2:3:3:1'
+      '寻常态度为主 (50%)，刻意回避 5%'
     ),
     w(
       'self_study_first',
@@ -951,23 +1052,36 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'campus',
       ['数学', '语文', '英语', '三门副科', '畅想未来', '思考哲学'],
       undefined,
-      '原视频精确还原：6 项等权'
+      '6 项等权，保留趣味选项'
     ),
     w(
       'math_problems_per_class',
       '一节课内能做多少道数学题',
       'campus',
-      ['1', '2-3', '4-5', '6-10', '10道以上', '0'],
+      [
+        ['1', 3],
+        ['2-3', 7],
+        ['4-5', 9],
+        ['6-10', 6],
+        ['10道以上', 3],
+        ['0', 2],
+      ],
       undefined,
-      '原视频精确还原：6 项等权'
+      '45 分钟自习做题量钟形分布：2–10 道占 73.3%'
     ),
     w(
       'math_accuracy',
       '正确率有多少',
       'campus',
-      ['100%', '80%', '50%', '20%', '0%'],
+      [
+        ['100%', 2],
+        ['80%', 7],
+        ['50%', 10],
+        ['20%', 5],
+        ['0%', 1],
+      ],
       undefined,
-      '原视频精确还原：5 项等权'
+      '呼应数学均分 82/150 (约 55%)：50%–80% 占 68%，全对 8% / 零分 4%'
     ),
     w(
       'three_good',
@@ -975,10 +1089,10 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'campus',
       [
         ['是', 1],
-        ['否', 2],
+        ['否', 4],
       ],
       undefined,
-      '原视频像素精确还原：是 33.3% / 否 66.7%（1:2）'
+      '参考校级三好学生单学年 10%–15% 评选比例，三年累计约 20% (1:4)'
     ),
     w(
       'three_good_count',
@@ -995,7 +1109,7 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'three_good', op: 'equals', value: '是', reason: '未获三好学生，已跳过' },
         ],
       },
-      '未触发分支补全（对应原列表 3 个选项）'
+      '递减分布：1 次 50% / 2 次 33.3% / 3 次 16.7%'
     ),
     w(
       'punished',
@@ -1003,10 +1117,10 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'campus',
       [
         ['是', 2],
-        ['否', 3],
+        ['否', 23],
       ],
       undefined,
-      '原视频像素精确还原：是 40% / 否 60%（2:3）'
+      '参考中学违纪统计：记过及以上约 1%–3%，含警告/通报三年累计约 8%'
     ),
     w(
       'punish_count',
@@ -1023,11 +1137,11 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'punished', op: 'equals', value: '是', reason: '未受过处分，已跳过' },
         ],
       },
-      '未触发分支补全（对应原列表 3 个选项）'
+      '递减分布：1 次 50% / 2 次 33.3% / 3 次 16.7%'
     ),
     w(
       'punish_reason',
-      '处分原因（受到几次抽几次）',
+      '处分原因 (受到几次抽几次)',
       'campus',
       [
         '带手机被抓', '逃课旷课', '考试作弊', '打架斗殴', '早恋被抓',
@@ -1046,44 +1160,47 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
         },
         uniqueDraws: true,
       },
-      '未触发分支补全（对应原列表 15 个选项），可自由编辑'
+      '15 项等权，保留故事多样性'
     ),
 
-    // ===== 9. 选科后成绩（仅抽主科 + 已选副科） =====
-    w('score_post_math', '数学分数（选科后）', 'scores', SCORE_150_10, { meta: { scoreMax: 150 } }, '原视频精确还原：10 档等权'),
-    w('score_post_chinese', '语文分数（选科后）', 'scores', SCORE_150_10, { meta: { scoreMax: 150 } }, '原视频精确还原：10 档等权'),
-    w('score_post_english', '英语分数（选科后）', 'scores', SCORE_150_10, { meta: { scoreMax: 150 } }, '原视频精确还原：10 档等权'),
-    w('score_post_physics', '物理原始分数（选科后）', 'scores', SCORE_100_7, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '物' } }], badge: '选物理触发', meta: { scoreMax: 100 } }, '原视频精确还原：7 档等权'),
-    w('score_post_chemistry', '化学原始分数（选科后）', 'scores', SCORE_100_7, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '化' } }], badge: '选化学触发', meta: { scoreMax: 100 } }, '原视频精确还原：7 档等权'),
-    w('score_post_biology', '生物原始分数（选科后）', 'scores', SCORE_100_7, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '生' } }], badge: '选生物触发', meta: { scoreMax: 100 } }, '原视频精确还原：7 档等权'),
-    w('score_post_history', '历史原始分数（选科后）', 'scores', SCORE_100_7, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '史' } }], badge: '选历史触发', meta: { scoreMax: 100 } }, '原视频精确还原：7 档等权'),
-    w('score_post_geography', '地理原始分数（选科后）', 'scores', SCORE_100_7, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '地' } }], badge: '选地理触发', meta: { scoreMax: 100 } }, '原视频精确还原：7 档等权'),
-    w('score_post_politics', '政治原始分数（选科后）', 'scores', SCORE_100_7, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '政' } }], badge: '选政治触发', meta: { scoreMax: 100 } }, '原视频精确还原：7 档等权'),
+    // ===== 9. 选科后成绩 (仅抽主科 + 已选副科) =====
+    w('score_post_math', '数学分数 (选科后)', 'scores', SCORE_MATH_150, { meta: { scoreMax: 150 } }, '参考新高考学科评价报告：μ≈82, σ≈26'),
+    w('score_post_chinese', '语文分数 (选科后)', 'scores', SCORE_CHINESE_150, { meta: { scoreMax: 150 } }, '参考新高考学科评价报告：μ≈105, σ≈15'),
+    w('score_post_english', '英语分数 (选科后)', 'scores', SCORE_ENGLISH_150, { meta: { scoreMax: 150 } }, '参考新高考学科评价报告：μ≈96, σ≈24'),
+    w('score_post_physics', '物理原始分数 (选科后)', 'scores', SCORE_HARD_POST_100, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '物' } }], badge: '选物理触发', meta: { scoreMax: 100 } }, '选考群体原始分 μ≈60, σ≈16 (略高于选科前)'),
+    w('score_post_chemistry', '化学原始分数 (选科后)', 'scores', SCORE_HARD_POST_100, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '化' } }], badge: '选化学触发', meta: { scoreMax: 100 } }, '选考群体原始分 μ≈60, σ≈16 (略高于选科前)'),
+    w('score_post_biology', '生物原始分数 (选科后)', 'scores', SCORE_SOFT_POST_100, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '生' } }], badge: '选生物触发', meta: { scoreMax: 100 } }, '选考群体原始分 μ≈65, σ≈14 (略高于选科前)'),
+    w('score_post_history', '历史原始分数 (选科后)', 'scores', SCORE_HARD_POST_100, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '史' } }], badge: '选历史触发', meta: { scoreMax: 100 } }, '选考群体原始分 μ≈60, σ≈16 (略高于选科前)'),
+    w('score_post_geography', '地理原始分数 (选科后)', 'scores', SCORE_SOFT_POST_100, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '地' } }], badge: '选地理触发', meta: { scoreMax: 100 } }, '选考群体原始分 μ≈65, σ≈14 (略高于选科前)'),
+    w('score_post_politics', '政治原始分数 (选科后)', 'scores', SCORE_SOFT_POST_100, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '政' } }], badge: '选政治触发', meta: { scoreMax: 100 } }, '选考群体原始分 μ≈65, σ≈14 (略高于选科前)'),
 
     w(
       'regret_subject',
       '是否后悔自己的选科',
       'subjects',
-      ['是', '否'],
+      [
+        ['是', 7],
+        ['否', 13],
+      ],
       undefined,
-      '原视频像素精确还原：1:1 等权'
+      '参考新高考省份调研：选科一年内后悔比例约 30%–40%，取 35%'
     ),
     w(
       'change_subject',
       '是否更改选科',
       'subjects',
       [
-        ['是', 1],
-        ['否', 5],
+        ['是', 2],
+        ['否', 23],
       ],
       undefined,
-      '原视频像素精确还原：是 16.7% / 否 83.3%（1:5）'
+      '参考新高考调研：实际成功跨科调整比例约 5%–10%，取 8%'
     ),
 
     // ===== 10. 模考、高考与录取 =====
     w(
       'g2_peak_key',
-      '高二最高分数(重点学校)',
+      '高二最高分数 (重点学校)',
       'gaokao',
       score750(WEIGHTS_KEY_750),
       {
@@ -1093,11 +1210,11 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'high_school_level', op: 'in', value: KEY_SCHOOL_LEVELS, reason: '非重点学校，转入普通学校池' },
         ],
       },
-      '对应原列表 21 档分数，重点学校峰值 600–620（可微调）'
+      '对齐 2024 广东一分一段表 (重点池 μ≈535, σ≈58，总重 200)'
     ),
     w(
       'g2_peak_reg',
-      '高二最高分数(普通学校)',
+      '高二最高分数 (普通学校)',
       'gaokao',
       score750(WEIGHTS_REGULAR_750),
       {
@@ -1107,11 +1224,11 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'high_school_level', op: 'in', value: REGULAR_SCHOOL_LEVELS, reason: '重点学校，已走重点池' },
         ],
       },
-      '原视频像素精确还原：21 档权重总和 50（2%/4%/6%/8%，峰值 500–560）'
+      '对齐 2024 广东一分一段表 (普通池 μ≈400, σ≈76，总重 200)'
     ),
     w(
       'g3_mock1_key',
-      '高三一模分数(重点学校)',
+      '高三一模分数 (重点学校)',
       'gaokao',
       score750(WEIGHTS_KEY_750),
       {
@@ -1121,11 +1238,11 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'high_school_level', op: 'in', value: KEY_SCHOOL_LEVELS, reason: '非重点学校，转入普通学校池' },
         ],
       },
-      '对应原列表 21 档分数，重点学校分布（可微调）'
+      '对齐 2024 广东一分一段表 (重点池 μ≈535, σ≈58，总重 200)'
     ),
     w(
       'g3_mock1_reg',
-      '高三一模分数(普通学校)',
+      '高三一模分数 (普通学校)',
       'gaokao',
       score750(WEIGHTS_REGULAR_750),
       {
@@ -1135,11 +1252,11 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'high_school_level', op: 'in', value: REGULAR_SCHOOL_LEVELS, reason: '重点学校，已走重点池' },
         ],
       },
-      '原视频像素精确还原：21 档权重总和 50（2%/4%/6%/8%）'
+      '对齐 2024 广东一分一段表 (普通池 μ≈400, σ≈76，总重 200)'
     ),
     w(
       'g3_mock2_key',
-      '高三二模分数(重点学校)',
+      '高三二模分数 (重点学校)',
       'gaokao',
       score750(WEIGHTS_KEY_750),
       {
@@ -1149,11 +1266,11 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'high_school_level', op: 'in', value: KEY_SCHOOL_LEVELS, reason: '非重点学校，转入普通学校池' },
         ],
       },
-      '对应原列表 21 档分数，重点学校分布（可微调）'
+      '对齐 2024 广东一分一段表 (重点池 μ≈535, σ≈58，总重 200)'
     ),
     w(
       'g3_mock2_reg',
-      '高三二模分数(普通学校)',
+      '高三二模分数 (普通学校)',
       'gaokao',
       score750(WEIGHTS_REGULAR_750),
       {
@@ -1163,11 +1280,11 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'high_school_level', op: 'in', value: REGULAR_SCHOOL_LEVELS, reason: '重点学校，已走重点池' },
         ],
       },
-      '原视频像素精确还原：21 档权重总和 50（2%/4%/6%/8%）'
+      '对齐 2024 广东一分一段表 (普通池 μ≈400, σ≈76，总重 200)'
     ),
     w(
       'g3_mock3_key',
-      '高三三模分数(重点学校)',
+      '高三三模分数 (重点学校)',
       'gaokao',
       score750(WEIGHTS_KEY_750),
       {
@@ -1177,11 +1294,11 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'high_school_level', op: 'in', value: KEY_SCHOOL_LEVELS, reason: '非重点学校，转入普通学校池' },
         ],
       },
-      '对应原列表 21 档分数，重点学校分布（可微调）'
+      '对齐 2024 广东一分一段表 (重点池 μ≈535, σ≈58，总重 200)'
     ),
     w(
       'g3_mock3_reg',
-      '高三三模分数(普通学校)',
+      '高三三模分数 (普通学校)',
       'gaokao',
       score750(WEIGHTS_REGULAR_750),
       {
@@ -1191,11 +1308,11 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'high_school_level', op: 'in', value: REGULAR_SCHOOL_LEVELS, reason: '重点学校，已走重点池' },
         ],
       },
-      '原视频像素精确还原：21 档权重总和 50（2%/4%/6%/8%）'
+      '对齐 2024 广东一分一段表 (普通池 μ≈400, σ≈76，总重 200)'
     ),
     w(
       'gaokao_key',
-      '高考分数(重点学校)',
+      '高考分数 (重点学校)',
       'gaokao',
       score750(WEIGHTS_KEY_750),
       {
@@ -1205,11 +1322,11 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'high_school_level', op: 'in', value: KEY_SCHOOL_LEVELS, reason: '非重点学校，转入普通学校池' },
         ],
       },
-      '对应原列表 21 档分数，重点学校分布（可微调）'
+      '综合 985 梯队 (≥660) ~1.8%、211 梯队 (≥600) ~7.4%、本科 (≥460) ~47.6%'
     ),
     w(
       'gaokao_reg',
-      '高考分数(普通学校)',
+      '高考分数 (普通学校)',
       'gaokao',
       score750(WEIGHTS_REGULAR_750),
       {
@@ -1219,7 +1336,7 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'high_school_level', op: 'in', value: REGULAR_SCHOOL_LEVELS, reason: '重点学校，已走重点池' },
         ],
       },
-      '原视频像素精确还原：21 档权重总和 50（2%/4%/6%/8%）'
+      '综合 985 梯队 (≥660) ~1.8%、211 梯队 (≥600) ~7.4%、本科 (≥460) ~47.6%'
     ),
     w(
       'admit_province',
@@ -1227,34 +1344,34 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       'gaokao',
       PROVINCES_34,
       undefined,
-      '原视频精确还原：34 省级行政区等权'
+      '34 个省级行政区保持等权，保证扇区可读性'
     ),
     w(
       'admit_major_arts',
-      '录取到的专业类别(文)',
+      '录取到的专业类别 (文)',
       'gaokao',
       MAJORS_ARTS_17,
       { customRules: [{ type: 'hs:requiresTrack', params: { track: 'arts' } }], badge: '偏文方向触发' },
-      '未触发分支补全（严格对应原列表 17 个选项），可自由编辑'
+      '17 个文史社科专业大类等权'
     ),
     w(
       'admit_major_sci',
-      '录取到的专业类别(理)',
+      '录取到的专业类别 (理)',
       'gaokao',
       MAJORS_SCIENCE_58,
       { customRules: [{ type: 'hs:requiresTrack', params: { track: 'science' } }], badge: '偏理方向触发' },
-      '原视频逐项精确还原：58 个理工农医专业类别等权'
+      '58 个理工农医专业大类等权，避免冷门专业扇区不可见'
     ),
     w(
       'repeat_year',
       '是否选择复读',
       'gaokao',
       [
-        ['是', 1],
-        ['否', 6],
+        ['是', 4],
+        ['否', 21],
       ],
       undefined,
-      '原视频像素精确还原：是 14.3% / 否 85.7%（1:6）'
+      '参考教育部与高招复读生占比 (15%–25%)：取 16% / 84%'
     ),
     w(
       'repeat_gaokao_score',
@@ -1268,7 +1385,7 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'repeat_year', op: 'equals', value: '是', reason: '未选择复读，已跳过' },
         ],
       },
-      '原视频像素精确还原：权重总和 68（峰值上移至 560–620 分）'
+      '较混合均值上移约 40 分 (μ≈485, σ≈72，总重 200)'
     ),
     w(
       'repeat_admit_province',
@@ -1281,35 +1398,35 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'repeat_year', op: 'equals', value: '是', reason: '未选择复读，已跳过' },
         ],
       },
-      '还原视频复读后重新抽取录取省份流程（34 省等权）'
+      '34 个省级行政区保持等权'
     ),
     w(
       'repeat_admit_major_arts',
-      '复读后录取专业类别(文)',
+      '复读后录取专业类别 (文)',
       'gaokao',
       MAJORS_ARTS_17,
       {
         customRules: [{ type: 'hs:requiresTrack', params: { track: 'arts' } }],
-        badge: '复读·偏文',
+        badge: '复读 · 偏文',
         conditions: [
           { wheelId: 'repeat_year', op: 'equals', value: '是', reason: '未选择复读，已跳过' },
         ],
       },
-      '还原视频复读后重新抽取专业流程（17 项等权）'
+      '17 个文史社科专业大类等权'
     ),
     w(
       'repeat_admit_major_sci',
-      '复读后录取专业类别(理)',
+      '复读后录取专业类别 (理)',
       'gaokao',
       MAJORS_SCIENCE_58,
       {
         customRules: [{ type: 'hs:requiresTrack', params: { track: 'science' } }],
-        badge: '复读·偏理',
+        badge: '复读 · 偏理',
         conditions: [
           { wheelId: 'repeat_year', op: 'equals', value: '是', reason: '未选择复读，已跳过' },
         ],
       },
-      '还原视频复读后重新抽取专业流程（58 项等权）'
+      '58 个理工农医专业大类等权'
     ),
   ];
 

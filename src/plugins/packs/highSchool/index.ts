@@ -4,21 +4,23 @@ import { VIDEO_RAINBOW } from '../../builtin/palettes';
 import { HIGH_SCHOOL_CATEGORIES } from './categories';
 import { HIGH_SCHOOL_CONSTRAINTS, HIGH_SCHOOL_RULE_EVALUATORS } from './rules';
 import { buildHighSchoolWidgets, computeHighSchoolArchetype } from './archetype';
+import { migrateHighSchoolWheelsV1 } from './legacyV1';
 import { buildHighSchoolWheels } from './wheels';
 
 export const highSchoolPack: WheelPackPlugin = {
   id: 'high-school',
   name: '创造一个高中生',
-  subtitle: '原视频 1:1 完整复刻版',
-  description: '完整收录 104 个联动转盘（1003 个选项），内置原视频像素反推权重、3+1+2/3+3 选科分流、作息自动重抽与高考分数走势。',
-  badge: '原版复刻',
-  version: '1.0.0',
+  subtitle: '统计数据校准版 · 104 联动转盘',
+  description: '完整收录 104 个联动转盘 (1003 个选项)，结合卫健委体质标准、人口普查、新高考选科与一分一段表校准权重，保留 3+1+2 / 3+3 分流、作息重抽与分数走势。',
+  badge: '数据校准',
+  version: '1.1.0',
   author: 'SpinHigh',
   accentColor: '#E53F52',
   mode: 'pipeline',
   entityLabel: '高中生',
   categories: HIGH_SCHOOL_CATEGORIES,
   createWheels: buildHighSchoolWheels,
+  migrateWheels: migrateHighSchoolWheelsV1,
   ruleEvaluators: HIGH_SCHOOL_RULE_EVALUATORS,
   constraints: HIGH_SCHOOL_CONSTRAINTS,
   computeArchetype: computeHighSchoolArchetype,
@@ -37,7 +39,7 @@ export const highSchoolPack: WheelPackPlugin = {
           category: 'custom',
           options: makeWheelOptions(
             id,
-            ['数学压轴题', '英语完形阅读', '语文古诗文', '物理大题', '化学方程式', '生物错题本', '整理笔记', '先发呆5分钟'],
+            ['数学压轴题', '英语完形阅读', '语文古诗文', '物理大题', '化学方程式', '生物错题本', '整理笔记', '先发呆 5 分钟'],
             VIDEO_RAINBOW
           ),
           rule: { inPipeline: false },
@@ -83,7 +85,7 @@ export const highSchoolPack: WheelPackPlugin = {
               ['最想对高一的自己说什么', 3],
               ['考完高考第一件事做什么', 3],
               ['模仿班主任口头禅', 2],
-              ['免答金牌（指定下一人）', 1],
+              ['免答金牌 (指定下一人)', 1],
             ],
             VIDEO_RAINBOW
           ),

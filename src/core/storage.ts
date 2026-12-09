@@ -117,6 +117,14 @@ export class PackStorageRepo {
     this.adapter.setItem(this.packKey(packId, 'wheels'), wheels);
   }
 
+  getPackVersion(packId: string): string | null {
+    return this.adapter.getItem<string | null>(this.packKey(packId, 'version'), null);
+  }
+
+  setPackVersion(packId: string, version: string): void {
+    this.adapter.setItem(this.packKey(packId, 'version'), version);
+  }
+
   getActiveWheelId(packId: string): string | null {
     return this.adapter.getItem<string | null>(this.packKey(packId, 'active_wheel'), null);
   }
@@ -172,6 +180,7 @@ export class PackStorageRepo {
 
   clearPackData(packId: string): void {
     this.adapter.removeItem(this.packKey(packId, 'wheels'));
+    this.adapter.removeItem(this.packKey(packId, 'version'));
     this.adapter.removeItem(this.packKey(packId, 'active_wheel'));
     this.adapter.removeItem(this.packKey(packId, 'session'));
     this.adapter.removeItem(this.packKey(packId, 'archive'));

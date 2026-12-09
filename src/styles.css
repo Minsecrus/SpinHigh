@@ -167,28 +167,22 @@ button:disabled {
   border-top: 1px solid #e6e7eb;
 }
 
-.aside-meta-line {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.aside-meta-line strong {
-  color: var(--ink-primary);
-  font-weight: 500;
-  font-size: 12.5px;
-}
-
 .aside-section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-size: 11.5px;
   color: var(--ink-muted);
+}
+
+.aside-archetype-title {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .aside-section-head button {
@@ -452,6 +446,10 @@ button:disabled {
   animation: resultPop 0.32s cubic-bezier(0.2, 1.35, 0.4, 1);
 }
 
+.live-result-text.is-reroll {
+  color: #b45309;
+}
+
 @keyframes resultPop {
   0% {
     transform: scale(0.94);
@@ -464,35 +462,71 @@ button:disabled {
   }
 }
 
-.multi-draw-pills {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-}
-
-.multi-pill {
-  font-size: 11px;
-  font-weight: 500;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #f4f5f7;
-  color: var(--ink-secondary);
+/* Inline multi-draw slot expression: "?? + ??" -> "大学专科 + ??" -> "大学专科 + 大学本科" */
+.live-result-slots {
   display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  row-gap: 4px;
+  max-width: 96%;
+  text-align: center;
+  line-height: 1.3;
+  font-weight: 500;
 }
 
-.multi-pill i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+.live-result-slots.is-multi-lg {
+  font-size: 21px;
 }
 
-.multi-pill.is-count {
-  background: var(--accent-soft);
-  color: var(--accent);
+.live-result-slots.is-multi-md {
+  font-size: 17.5px;
+}
+
+.live-result-slots.is-multi-sm {
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+
+.live-slot-item {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.live-slot-sep {
+  font-family: 'Quicksand', 'Noto Sans SC', sans-serif;
+  font-size: 0.85em;
+  font-weight: 500;
+  color: #16181d;
+  margin: 0 0.36em;
+  user-select: none;
+}
+
+.live-slot {
+  display: inline-block;
+  color: #16181d;
+  font-weight: 500;
+  word-break: keep-all;
+  transition: color 0.18s ease;
+}
+
+.live-slot.is-next,
+.live-slot.is-pending {
+  color: #16181d;
+}
+
+.live-slot.is-rolling,
+.live-slot.is-filled {
+  color: #16181d;
+}
+
+.live-slot.is-just-won {
+  color: #16181d;
+  animation: resultPop 0.32s cubic-bezier(0.2, 1.35, 0.4, 1);
+}
+
+.live-slot.is-reroll {
+  color: #b45309;
 }
 
 .reroll-inline-banner {
@@ -1491,6 +1525,41 @@ button:disabled {
 .opt-order-btns button.is-del:hover:not(:disabled) {
   background: #fdecef;
   color: var(--accent);
+}
+
+.drag-handle-btn {
+  cursor: grab;
+  touch-action: none;
+  color: #a0a6b1;
+}
+
+.drag-handle-btn:active:not(:disabled) {
+  cursor: grabbing;
+}
+
+body.is-drag-reordering,
+body.is-drag-reordering * {
+  user-select: none !important;
+  cursor: grabbing !important;
+}
+
+.option-editor-row.is-dragging {
+  position: relative;
+  z-index: 6;
+  background: #ffffff;
+  border-radius: 10px;
+  margin: 0 -8px;
+  padding: 10px 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
+  will-change: transform;
+}
+
+.wheel-list-card.is-dragging {
+  position: relative;
+  z-index: 6;
+  background: #ffffff;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12);
+  will-change: transform;
 }
 
 .opt-row-weight {
@@ -3812,10 +3881,14 @@ h6 {
   background: #f6f7f9;
 }
 
+.pack-list {
+  gap: 4px;
+}
+
 .pack-row {
-  padding: 11px 10px;
-  margin: 0 -6px;
-  border-radius: 11px;
+  padding: 12px 14px;
+  margin: 0;
+  border-radius: 12px;
   transition: background 0.14s;
 }
 
@@ -4051,7 +4124,6 @@ h6 {
 
 /* Geometric soft monospace numerals matching Quicksand */
 .pipe-strip-info,
-.aside-meta-line span,
 .pipe-hero-nums,
 .pipe-step-index,
 .num-big-value,
@@ -4401,6 +4473,239 @@ h6 {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+
+/* Plan A: Borderless, pill-free editorial right column beside 152px wheel */
+.editor-hero-card.is-split {
+  padding: 16px 16px 16px 12px;
+  gap: 16px;
+}
+
+.editor-right-col {
+  gap: 14px;
+}
+
+.editor-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.editor-title-naked {
+  width: calc(100% + 12px);
+  margin: -4px -6px 0;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink-primary);
+  outline: none;
+  transition: background 0.14s;
+}
+
+.editor-title-naked:hover {
+  background: #f5f6f8;
+}
+
+.editor-title-naked:focus {
+  background: #f2f3f5;
+}
+
+.editor-title-naked::placeholder {
+  color: #b8bec8;
+}
+
+.cat-plain-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: -6px;
+  padding: 3px 6px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  line-height: 1;
+  color: var(--ink-muted);
+  transition: color 0.14s, background 0.14s;
+}
+
+.cat-plain-trigger:hover,
+.cat-plain-trigger.is-open {
+  color: var(--ink-primary);
+  background: #f4f5f7;
+}
+
+.cat-plain-trigger svg {
+  display: block;
+}
+
+.editor-right-col .cat-popover-menu {
+  left: -6px;
+  right: auto;
+}
+
+.editor-kv-props {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.editor-kv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+  font-size: 12.5px;
+  line-height: 1;
+  color: var(--ink-secondary);
+}
+
+label.editor-kv-row {
+  cursor: pointer;
+}
+
+.editor-kv-row.is-reveal {
+  animation: fadeSlideIn 0.16s ease;
+}
+
+.ios-switch.is-xs {
+  width: 30px;
+  height: 17px;
+}
+
+.ios-switch.is-xs::after {
+  width: 13px;
+  height: 13px;
+}
+
+.ios-switch.is-xs:checked::after {
+  transform: translateX(13px);
+}
+
+.plain-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: -4px;
+}
+
+.plain-stepper button {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s, color 0.14s;
+}
+
+.plain-stepper button:hover:not(:disabled) {
+  background: #f2f3f5;
+  color: var(--ink-primary);
+}
+
+.plain-stepper button:disabled {
+  opacity: 0.25;
+}
+
+.plain-stepper-num {
+  min-width: 20px;
+  text-align: center;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ink-primary);
+}
+
+/* Plan B: ultra-clean right identity column & collapsible rules drawer */
+.editor-hero-card.is-plan-b {
+  padding: 16px 18px 16px 14px;
+  gap: 18px;
+}
+
+.editor-right-col.is-minimal {
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+}
+
+.editor-right-col.is-minimal .editor-title-naked {
+  font-size: 18px;
+}
+
+.editor-rules-panel {
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: fadeSlideIn 0.16s ease;
+}
+
+.editor-rules-panel .editor-kv-row {
+  font-size: 13px;
+}
+
+/* Ghost inline inputs inside option list & quick weight sheet (transparent at rest) */
+.opt-label-input {
+  background: transparent;
+  padding: 0 6px;
+  margin-left: -6px;
+  border-radius: 7px;
+  transition: background 0.14s;
+}
+
+.opt-label-input:hover {
+  background: #f5f6f8;
+}
+
+.opt-label-input:focus {
+  background: #f1f2f5;
+}
+
+.weight-num-input {
+  background: transparent;
+  border-radius: 6px;
+  width: 44px;
+  color: var(--ink-primary);
+  font-weight: 400;
+  transition: background 0.14s;
+  -moz-appearance: textfield;
+}
+
+.weight-num-input::-webkit-outer-spin-button,
+.weight-num-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.weight-num-input:hover {
+  background: #f5f6f8;
+}
+
+.weight-num-input:focus {
+  background: #f1f2f5;
+}
+
+.add-option-btn {
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 400;
+  transition: background 0.14s, color 0.14s;
+}
+
+.add-option-btn:hover {
+  background: #f5f6f8;
+  color: var(--ink-primary);
 }
 
 /* Custom category popover (zero native browser arrow) */

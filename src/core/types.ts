@@ -329,6 +329,8 @@ export interface WheelPackPlugin {
   categories: WheelCategoryDef[];
   /** Factory returning fresh default wheels for this pack */
   createWheels: () => WheelDefinition[];
+  /** Optional safe migration invoked once when cached pack version differs from plugin.version */
+  migrateWheels?: (saved: WheelDefinition[], fromVersion: string | null) => WheelDefinition[];
   /** Optional pack-scoped rule evaluators (auto-registered when pack is registered) */
   ruleEvaluators?: RuleEvaluatorPlugin[];
   /** Optional pack-scoped reroll constraints (auto-registered when pack is registered) */

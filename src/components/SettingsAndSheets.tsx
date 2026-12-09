@@ -21,6 +21,7 @@ import type {
   WheelPackPlugin,
 } from '../core/types';
 import { computeSectorArcs, formatPercent } from '../core/weights';
+import { WeightNumberInput } from './WeightNumberInput';
 
 interface QuickWeightSheetProps {
   open: boolean;
@@ -56,7 +57,7 @@ export function QuickWeightSheet({
     onUpdateWheel({
       ...wheel,
       options: wheel.options.map((o) =>
-        o.id === optId ? { ...o, weight: Math.max(0.5, Math.round(w * 2) / 2) } : o
+        o.id === optId ? { ...o, weight: Math.max(0.1, Math.round(w * 10) / 10) } : o
       ),
     });
   };
@@ -134,17 +135,11 @@ export function QuickWeightSheet({
                   style={{ '--slider-color': opt.color } as React.CSSProperties}
                   onChange={(e) => setWeight(opt.id, parseFloat(e.target.value))}
                 />
-                <input
-                  type="number"
+                <WeightNumberInput
                   className="weight-num-input is-sm"
-                  min={0.1}
-                  max={9999}
-                  step={1}
                   value={opt.weight}
-                  onChange={(e) => {
-                    const v = parseFloat(e.target.value);
-                    if (!Number.isNaN(v) && v >= 0.1) setWeight(opt.id, v);
-                  }}
+                  onChange={(w) => setWeight(opt.id, w)}
+                  ariaLabel={`${opt.label} 权重`}
                 />
                 <span className="qw-pct">{formatPercent(pct)}</span>
               </div>
