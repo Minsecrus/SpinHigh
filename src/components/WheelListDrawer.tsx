@@ -39,12 +39,6 @@ interface WheelListDrawerProps {
 
 type SortMode = 'default' | 'reorder' | 'countDesc' | 'countAsc' | 'title';
 
-function isWeightedWheel(w: WheelDefinition): boolean {
-  if (w.options.length < 2) return false;
-  const first = w.options[0].weight;
-  return w.options.some((o) => Math.abs(o.weight - first) > 0.05);
-}
-
 export function WheelListDrawer({
   open,
   wheels,
@@ -219,7 +213,6 @@ export function WheelListDrawer({
           ) : (
             filtered.map((wheel) => {
               const isActive = wheel.id === activeWheelId;
-              const weighted = isWeightedWheel(wheel);
               const rec = records[wheel.id];
               const isConfirmDel = confirmDeleteId === wheel.id;
               const rawIndex = wheels.findIndex((w) => w.id === wheel.id);
@@ -257,7 +250,6 @@ export function WheelListDrawer({
                   <div className="wheel-card-bottom">
                     <div className="wheel-card-meta">
                       <span>{wheel.options.length}个选项</span>
-                      {!pureRecordMode && weighted && <span>· 加权</span>}
                     </div>
 
                     <div

@@ -47,6 +47,9 @@ interface ConfettiParticle {
   maxLife: number;
 }
 
+const FONT_NUM_STACK =
+  '"Spline Sans Mono", "Quicksand", "Noto Sans SC", ui-monospace, monospace';
+
 const FONT_STACK =
   '"Quicksand", "Noto Sans SC", "Source Han Sans SC", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif';
 
@@ -342,7 +345,7 @@ export const SpinWheelCanvas = forwardRef<SpinWheelHandle, SpinWheelCanvasProps>
             arc.percent >= 10
               ? `${arc.percent.toFixed(0)}%`
               : `${arc.percent.toFixed(1)}%`;
-          ctx.font = `500 ${Math.max(8, Math.min(10.5, fontSize * 0.68)).toFixed(1)}px ${FONT_STACK}`;
+          ctx.font = `400 ${Math.max(8, Math.min(10, fontSize * 0.65)).toFixed(1)}px ${FONT_NUM_STACK}`;
           ctx.fillStyle = `rgba(255, 255, 255, ${shouldFade ? 0.35 : 0.82})`;
           ctx.fillText(pctStr, anchorX, startY + renderedLines.length * lineHeight + 1.5);
         }

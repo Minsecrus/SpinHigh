@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   ChevronRight,
+  FastForward,
   Gamepad2,
   GitBranch,
   Layers,
@@ -191,6 +192,32 @@ export default function App({
     return () => ro.disconnect();
   }, [activeTab, settings.pureRecordMode, settings.desktopPhoneFrame]);
 
+  const activeWheelRec = activeWheel ? session.records[activeWheel.id] : undefined;
+  const activeReqDraws = activeWheel ? resolveDrawCount(activeWheel, session.records) : 1;
+
+  // Enforce "must finish spinning current wheel before advancing to next"
+  const activeWheelCompleted = useMemo(() => {
+    if (!activeWheel) return false;
+    if (activeWheel.rule?.inPipeline === false || !settings.autoRecordManualSpin) {
+      return isWinnerShown && !rerollNotice;
+    }
+    return Boolean(
+      activeWheelRec &&
+        !activeWheelRec.skipped &&
+        activeWheelRec.results.length >= activeReqDraws &&
+        !rerollNotice
+    );
+  }, [
+    activeWheel,
+    activeWheelRec,
+    activeReqDraws,
+    settings.autoRecordManualSpin,
+    isWinnerShown,
+    rerollNotice,
+  ]);
+
+  const canGoNext = !isSpinning && !pipeRunning && activeWheelCompleted;
+
   // Desktop keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -219,12 +246,29 @@ export default function App({
       } else if (e.key === 'l' || e.key === 'L') {
         setListOpen(true);
       } else if (e.key === 'n' || e.key === 'N') {
-        ctrl.handleNextWheel();
+        if (canGoNext) {
+          ctrl.handleNextWheel();
+        } else if (!isSpinning && !pipeRunning) {
+          showToast('请先完成当前转盘旋转', 1400);
+        }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [activeTab, editorTarget, packsOpen, quickWeightOpen, settingsOpen, moreOpen, listOpen, pipeRunning, ctrl]);
+  }, [
+    activeTab,
+    editorTarget,
+    packsOpen,
+    quickWeightOpen,
+    settingsOpen,
+    moreOpen,
+    listOpen,
+    pipeRunning,
+    isSpinning,
+    canGoNext,
+    showToast,
+    ctrl,
+  ]);
 
   const startAutoAndCloseOverlays = useCallback(
     (watchOnWheel = true) => {
@@ -246,9 +290,6 @@ export default function App({
         .slice(0, 8),
     [session.records]
   );
-
-  const activeWheelRec = activeWheel ? session.records[activeWheel.id] : undefined;
-  const activeReqDraws = activeWheel ? resolveDrawCount(activeWheel, session.records) : 1;
 
   const effectiveTab: MainTab =
     settings.pureRecordMode && (activeTab === 'pipeline' || activeTab === 'profile')
@@ -272,27 +313,28 @@ export default function App({
                   aria-label="设置"
                   title="设置"
                 >
-                  <Settings size={21} strokeWidth={1.75} />
+                  <Settings size={20} strokeWidth={1.7} />
                 </button>
+
+                {(!settings.pureRecordMode || pipeRunning) && (
+                  <span className="topbar-progress" title="已完成进度">
+                    {pipeRunning && !pipePaused && <i className="pipe-strip-dot is-live" />}
+                    {doneCount}/{eligibleCount}
+                  </span>
+                )}
+
                 <button
                   className="icon-btn"
                   onClick={() => setMoreOpen(true)}
                   aria-label="更多"
-                  title="更多操作 / 主题包"
+                  title="更多"
                 >
-                  <MoreHorizontal size={22} strokeWidth={1.9} />
+                  <MoreHorizontal size={21} strokeWidth={1.8} />
                 </button>
               </header>
 
-              <div className="wheel-selector-wrap">
-                <button
-                  className="wheel-selector-pill"
-                  onClick={() => setListOpen(true)}
-                  title="打开转盘列表"
-                >
-                  <List size={17} strokeWidth={2} />
-                  <span>{activeWheel.title}</span>
-                </button>
+              <div className="wheel-title-wrap">
+                <h1 className="wheel-plain-title">{activeWheel.title}</h1>
               </div>
 
               <div className="live-result-wrap">
@@ -349,96 +391,84 @@ export default function App({
                 />
               </div>
 
-              <div className="wheel-controls-row">
+              {/* Unified single-row player transport bar */}
+              <div className="wheel-transport-row" role="toolbar" aria-label="转盘控制">
                 <button
                   className="icon-btn is-muted"
                   onClick={() => setQuickWeightOpen(true)}
                   disabled={pipeRunning}
                   aria-label="快捷微调权重"
-                  title="快捷微调权重"
+                  title="权重"
                 >
-                  <SlidersHorizontal size={21} strokeWidth={1.75} />
+                  <SlidersHorizontal size={19} strokeWidth={1.7} />
                 </button>
 
                 <button
-                  className={`spin-pill-btn ${isSpinning || pipeRunning ? 'is-spinning' : ''}`}
-                  onClick={ctrl.handleManualSpin}
-                  disabled={isSpinning || pipeRunning}
+                  className="icon-btn is-muted"
+                  onClick={() => setListOpen(true)}
+                  disabled={pipeRunning}
+                  aria-label="转盘列表"
+                  title="转盘列表 (L)"
                 >
-                  {pipeRunning ? (pipePaused ? '已暂停' : '自动旋转中') : '点击旋转'}
+                  <List size={20} strokeWidth={1.75} />
                 </button>
+
+                {pipeRunning ? (
+                  <button
+                    className="transport-play-btn is-running"
+                    onClick={ctrl.togglePausePipeline}
+                    aria-label={pipePaused ? '继续自动连抽' : '暂停自动连抽'}
+                    title={pipePaused ? '继续 (Space)' : '暂停 (Space)'}
+                  >
+                    {pipePaused ? (
+                      <Play size={22} fill="currentColor" style={{ marginLeft: 2 }} />
+                    ) : (
+                      <Pause size={21} fill="currentColor" />
+                    )}
+                  </button>
+                ) : (
+                  <button
+                    className={`transport-play-btn ${isSpinning ? 'is-spinning' : ''}`}
+                    onClick={ctrl.handleManualSpin}
+                    disabled={isSpinning}
+                    aria-label="点击旋转"
+                    title="旋转当前转盘 (Space)"
+                  >
+                    <Play size={22} fill="currentColor" style={{ marginLeft: 2 }} />
+                  </button>
+                )}
+
+                {pipeRunning ? (
+                  <button
+                    className="icon-btn is-muted is-stop-active"
+                    onClick={() => ctrl.stopPipeline(false)}
+                    aria-label="停止自动连抽"
+                    title="停止连抽"
+                  >
+                    <Square size={16} fill="currentColor" />
+                  </button>
+                ) : (
+                  <button
+                    className={`icon-btn is-muted ${canGoNext ? 'is-next-ready' : ''}`}
+                    onClick={ctrl.handleNextWheel}
+                    disabled={!canGoNext}
+                    aria-label="下一个转盘"
+                    title={canGoNext ? '下一个 (N)' : '请先旋转当前转盘'}
+                  >
+                    <SkipForward size={20} strokeWidth={1.75} />
+                  </button>
+                )}
 
                 <button
                   className="icon-btn is-muted"
                   onClick={() => setEditorTarget({ wheel: activeWheel, isNew: false })}
                   disabled={pipeRunning}
                   aria-label="编辑当前转盘"
-                  title="编辑当前转盘"
+                  title="编辑"
                 >
-                  <PenSquare size={21} strokeWidth={1.75} />
+                  <PenSquare size={19} strokeWidth={1.7} />
                 </button>
               </div>
-
-              {(!settings.pureRecordMode || pipeRunning) && (
-                <div className={`wheel-pipe-strip ${pipeRunning ? 'is-running' : ''}`}>
-                  <span className="pipe-strip-info">
-                    {pipeRunning && !pipePaused && <i className="pipe-strip-dot is-live" />}
-                    {doneCount}/{eligibleCount}
-                  </span>
-
-                  <div className="icon-group is-quiet">
-                    {pipeRunning ? (
-                      <>
-                        <button
-                          className="ig-btn"
-                          onClick={ctrl.togglePausePipeline}
-                          title={pipePaused ? '继续流水线' : '暂停流水线'}
-                          aria-label={pipePaused ? '继续' : '暂停'}
-                        >
-                          {pipePaused ? <Play size={15} strokeWidth={1.8} /> : <Pause size={15} strokeWidth={1.8} />}
-                        </button>
-                        <button
-                          className="ig-btn is-accent"
-                          onClick={() => ctrl.stopPipeline(false)}
-                          title="停止流水线"
-                          aria-label="停止"
-                        >
-                          <Square size={13} fill="currentColor" />
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button
-                          className="ig-btn is-accent"
-                          onClick={() => startAutoAndCloseOverlays(true)}
-                          title="自动连抽"
-                          aria-label="自动连抽"
-                        >
-                          <Play size={14} strokeWidth={1.9} />
-                        </button>
-                        <button
-                          className="ig-btn"
-                          onClick={ctrl.handleNextWheel}
-                          disabled={isSpinning}
-                          title="下一个转盘 (N)"
-                          aria-label="下一个转盘"
-                        >
-                          <SkipForward size={14} strokeWidth={1.8} />
-                        </button>
-                        <button
-                          className="ig-btn"
-                          onClick={ctrl.handleInstantGenerateAll}
-                          disabled={isSpinning}
-                          title="一键瞬抽全部"
-                          aria-label="一键瞬抽"
-                        >
-                          <Zap size={14} strokeWidth={1.8} />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              )}
             </div>
           )}
 
@@ -700,7 +730,7 @@ export default function App({
                   title="自动连抽流水线"
                   aria-label="自动连抽"
                 >
-                  <Play size={16} strokeWidth={1.9} />
+                  <FastForward size={16} strokeWidth={1.8} />
                 </button>
               ) : (
                 <button
