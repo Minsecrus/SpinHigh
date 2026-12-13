@@ -353,6 +353,203 @@ function resolveAdmitProvinceWeights(
   };
 }
 
+// ===== Admitted major (science 58 & arts 17) score-tier + elective + specialty linkage =====
+const SCI_EXCLUDE_685 = new Set([
+  '水产养殖类', '林学', '林业工程类', '农业工程类', '农学类', '植物保护',
+  '园艺学', '农业资源与环境', '动物科学', '动物医学', '护理学', '中医学',
+  '中药学', '纺织工程类', '轻工类', '矿业工程类', '安全工程类', '公安类',
+  '测绘工程类', '食品科学与工程', '制药工程类', '预防医学', '生物工程类',
+]);
+
+const SCI_EXCLUDE_650 = new Set([
+  '水产养殖类', '护理学', '中医学', '中药学', '纺织工程类', '轻工类',
+  '矿业工程类', '林业工程类', '林学', '植物保护', '园艺学', '农业工程类',
+  '动物科学', '动物医学',
+]);
+
+const SCI_EXCLUDE_LOW = new Set([
+  '天文学', '核工程类', '武器工程类', '地球物理学', '基础医学',
+  '大气科学', '力学类', '海洋科学', '航空航天类',
+]);
+
+const SCI_REQUIRES_CHEM = new Set([
+  '临床医学', '基础医学', '预防医学', '药学', '中药学', '化学',
+  '化工类', '制药工程类', '材料科学与工程类', '生物科学', '生物工程类', '生物医学工程',
+]);
+
+const SCI_COMP_FAVORED = new Set([
+  '数学', '物理学', '计算机科学与工程类', '化学', '生物科学', '统计学', '电子信息工程类',
+]);
+
+/** Relative weight profiles for science majors by score tier */
+const SCI_MAJOR_WEIGHT_TOP: Record<string, number> = {
+  计算机科学与工程类: 18, 电子信息工程类: 14, 自动化类: 9, 电气工程类: 8,
+  数学: 10, 物理学: 9, 统计学: 7, 临床医学: 11, 航空航天类: 6, 核工程类: 4,
+  建筑学: 5, 力学类: 4, 生物科学: 6, 化学: 5, 基础医学: 4, 生物医学工程: 5,
+  仪器科学与工程类: 5, 能源动力工程类: 5, 机械工程类: 6, 材料科学与工程类: 4,
+  天文学: 2.5, 海洋工程类: 2, 海洋科学: 2, 大气科学: 2, 地球物理学: 2,
+  交通工程类: 3, 水利水电工程类: 2, 土木工程类: 2, 化工类: 2, 武器工程类: 2,
+  环境科学与工程类: 1.5, 地理科学: 1.5, 地质学: 1.2, 生态学: 1.2, 药学: 2,
+};
+
+const SCI_MAJOR_WEIGHT_MID: Record<string, number> = {
+  计算机科学与工程类: 14, 电子信息工程类: 12, 电气工程类: 10, 自动化类: 9,
+  机械工程类: 10, 临床医学: 9, 数学: 6, 物理学: 5, 统计学: 5,
+  材料科学与工程类: 6, 能源动力工程类: 6, 土木工程类: 6, 化工类: 5,
+  建筑学: 4.5, 交通工程类: 5, 航空航天类: 4, 仪器科学与工程类: 4.5,
+  生物医学工程: 4.5, 化学: 4, 生物科学: 4, 药学: 4.5, 水利水电工程类: 3.5,
+  测绘工程类: 3, 环境科学与工程类: 3.5, 食品科学与工程: 3.5, 生物工程类: 3,
+  力学类: 2.5, 安全工程类: 2.5, 制药工程类: 3, 地理科学: 2.5, 地质学: 2,
+  大气科学: 1.8, 海洋科学: 1.8, 海洋工程类: 2, 核工程类: 2, 武器工程类: 1.8,
+  地球物理学: 1.5, 基础医学: 2, 预防医学: 2.5, 中医学: 2.5, 中药学: 2,
+  公安类: 3, 天文学: 1, 生态学: 1.8, 农学类: 1.5, 园艺学: 1.2, 植物保护: 1,
+  农业工程类: 1.2, 林业工程类: 1, 农业资源与环境: 1.2, 动物科学: 1.2,
+  动物医学: 1.8, 林学: 1, 水产养殖类: 0.8, 纺织工程类: 1.2, 轻工类: 1.5,
+  矿业工程类: 1.5, 护理学: 1.5,
+};
+
+const SCI_MAJOR_WEIGHT_GEN: Record<string, number> = {
+  计算机科学与工程类: 11, 电子信息工程类: 9, 机械工程类: 10, 电气工程类: 8,
+  自动化类: 7, 土木工程类: 7, 护理学: 7, 药学: 6, 中医学: 5, 中药学: 4.5,
+  临床医学: 5, 交通工程类: 5, 食品科学与工程: 5, 化工类: 5, 材料科学与工程类: 5,
+  能源动力工程类: 4.5, 建筑学: 4, 环境科学与工程类: 4, 生物工程类: 3.5,
+  制药工程类: 4, 测绘工程类: 3.5, 安全工程类: 3.5, 轻工类: 3.5, 纺织工程类: 3,
+  生物医学工程: 3, 仪器科学与工程类: 3, 水利水电工程类: 3, 公安类: 3,
+  数学: 3.5, 物理学: 2.5, 化学: 3, 生物科学: 3, 统计学: 3, 地理科学: 2.5,
+  预防医学: 3, 动物医学: 3.5, 农学类: 3, 园艺学: 2.8, 动物科学: 2.5,
+  植物保护: 2, 农业工程类: 2.2, 林业工程类: 2, 农业资源与环境: 2, 林学: 2,
+  水产养殖类: 2, 矿业工程类: 2.5, 生态学: 2, 地质学: 2, 海洋工程类: 1.5,
+  航空航天类: 1.2, 海洋科学: 1, 大气科学: 1, 力学类: 1, 基础医学: 1,
+  地球物理学: 0.8, 核工程类: 0.8, 武器工程类: 0.8, 天文学: 0.5,
+};
+
+const ARTS_MAJOR_WEIGHT_TOP: Record<string, number> = {
+  金融学类: 15, 经济学类: 13, 法学类: 14, 财政学类: 8, 经济与贸易类: 7,
+  中国语言文学类: 10, 新闻传播学类: 8, 工商管理类: 7, 公共管理类: 6,
+  政治学类: 5, 社会学类: 5, 外国语言文学类: 6, 历史学类: 4.5,
+  哲学类: 3.5, 教育学类: 3, 马克思主义理论类: 2, 艺术学类: 1,
+};
+
+const ARTS_MAJOR_WEIGHT_MID: Record<string, number> = {
+  法学类: 13, 中国语言文学类: 12, 工商管理类: 11, 金融学类: 10, 经济学类: 9,
+  新闻传播学类: 9, 外国语言文学类: 9, 教育学类: 9, 公共管理类: 7,
+  经济与贸易类: 7, 财政学类: 6, 历史学类: 4.5, 社会学类: 4, 政治学类: 3.5,
+  马克思主义理论类: 3, 哲学类: 2.5, 艺术学类: 2,
+};
+
+const ARTS_MAJOR_WEIGHT_GEN: Record<string, number> = {
+  工商管理类: 15, 教育学类: 14, 中国语言文学类: 11, 外国语言文学类: 10,
+  经济与贸易类: 10, 新闻传播学类: 9, 法学类: 9, 公共管理类: 8, 金融学类: 7,
+  财政学类: 5, 经济学类: 5, 艺术学类: 4, 历史学类: 2.5, 社会学类: 2,
+  政治学类: 1.5, 马克思主义理论类: 1.5, 哲学类: 1,
+};
+
+function resolveAdmitMajorSciWeights(
+  options: WheelOption[],
+  records: Record<string, SpinRecord>,
+  scoreIds: string[]
+): DynamicWeightResult | null {
+  const score = getStageScore(records, scoreIds);
+  if (score === null) return null;
+
+  let excluded: Set<string> | null = null;
+  let weightMap: Record<string, number>;
+  if (score >= 685) {
+    excluded = SCI_EXCLUDE_685;
+    weightMap = SCI_MAJOR_WEIGHT_TOP;
+  } else if (score >= 650) {
+    excluded = SCI_EXCLUDE_650;
+    weightMap = SCI_MAJOR_WEIGHT_TOP;
+  } else if (score >= 580) {
+    weightMap = SCI_MAJOR_WEIGHT_MID;
+  } else if (score >= 460) {
+    weightMap = SCI_MAJOR_WEIGHT_GEN;
+  } else {
+    excluded = SCI_EXCLUDE_LOW;
+    weightMap = SCI_MAJOR_WEIGHT_GEN;
+  }
+
+  const kept = excluded
+    ? options.filter((o) => !excluded!.has(o.label.trim()))
+    : options;
+  const pool = kept.length >= 4 ? kept : options;
+
+  const chosen = getChosenElectives(records);
+  const lacksChem = Boolean(chosen && !chosen.has('化'));
+  const specialty =
+    firstResult(records, 'is_specialty') === '是'
+      ? firstResult(records, 'specialty_type')
+      : null;
+
+  const knownVals = pool
+    .map((o) => weightMap[o.label.trim()])
+    .filter((v): v is number => v !== undefined && v > 0);
+  const customFallback =
+    knownVals.length > 0 ? knownVals.reduce((a, b) => a + b, 0) / knownVals.length : 3;
+
+  const probs = pool.map((o) => {
+    const lbl = o.label.trim();
+    let w = weightMap[lbl] ?? customFallback;
+    if (lacksChem && SCI_REQUIRES_CHEM.has(lbl)) w *= 0.08;
+    if (specialty === '学科竞赛' && SCI_COMP_FAVORED.has(lbl)) w *= 3.2;
+    return w;
+  });
+
+  return {
+    options: reweightContinuous(pool, probs, 0.25),
+  };
+}
+
+function resolveAdmitMajorArtsWeights(
+  options: WheelOption[],
+  records: Record<string, SpinRecord>,
+  scoreIds: string[]
+): DynamicWeightResult | null {
+  const score = getStageScore(records, scoreIds);
+  if (score === null) return null;
+
+  const eq = toScienceEquivScore(score, true);
+  const specialty =
+    firstResult(records, 'is_specialty') === '是'
+      ? firstResult(records, 'specialty_type')
+      : null;
+  const isArtExam = specialty === '美术' || specialty === '音乐' || specialty === '舞蹈';
+  const isBroadcast = specialty === '播音主持';
+
+  const weightMap =
+    eq >= 670
+      ? ARTS_MAJOR_WEIGHT_TOP
+      : eq >= 585
+        ? ARTS_MAJOR_WEIGHT_MID
+        : ARTS_MAJOR_WEIGHT_GEN;
+
+  // Non-arts-exam 640+ humanities students practically never enroll in 艺术学类
+  const kept =
+    eq >= 670 && !isArtExam && !isBroadcast
+      ? options.filter((o) => o.label.trim() !== '艺术学类')
+      : options;
+  const pool = kept.length >= 4 ? kept : options;
+
+  const knownVals = pool
+    .map((o) => weightMap[o.label.trim()])
+    .filter((v): v is number => v !== undefined && v > 0);
+  const customFallback =
+    knownVals.length > 0 ? knownVals.reduce((a, b) => a + b, 0) / knownVals.length : 5;
+
+  const probs = pool.map((o) => {
+    const lbl = o.label.trim();
+    let w = weightMap[lbl] ?? customFallback;
+    if (isArtExam && lbl === '艺术学类') w *= 9;
+    if (isBroadcast && lbl === '新闻传播学类') w *= 4.5;
+    if (isBroadcast && lbl === '艺术学类') w *= 4;
+    return w;
+  });
+
+  return {
+    options: reweightContinuous(pool, probs, 0.25),
+  };
+}
+
 /** Symmetric antonym pairs blocked across multi-draws on emotion_traits & behavior_habits */
 const EMOTION_ANTONYMS: Array<[string, string]> = [
   ['乐观', '悲观'],
@@ -471,12 +668,56 @@ const VIDEO_TIER_Z: Record<string, number> = {
   E: -1.34,
 };
 
-function parseTierZ(label: string | null): number {
-  if (!label) return 0;
+function parseTierCode(label: string | null): string | null {
+  if (!label) return null;
   const m = label.trim().match(/^(SSS|[SABCDE])(?:\b|[\s(（])/);
   const code = m ? m[1] : label.trim();
-  return VIDEO_TIER_Z[code] ?? 0;
+  return code in VIDEO_TIER_Z ? code : null;
 }
+
+function parseTierZ(label: string | null): number {
+  const code = parseTierCode(label);
+  return code ? (VIDEO_TIER_Z[code] ?? 0) : 0;
+}
+
+/** Light-bell 7-tier (1:3:4:5:4:3:2) zero-mean scores for appearance & economy */
+const LIGHT_BELL_Z: Record<string, number> = {
+  SSS: 1.85,
+  S: 1.25,
+  A: 0.65,
+  B: 0.05,
+  C: -0.55,
+  D: -1.15,
+  E: -1.75,
+};
+
+function parseLightBellZ(label: string | null): number {
+  const code = parseTierCode(label);
+  return code ? (LIGHT_BELL_Z[code] ?? 0) : 0;
+}
+
+const PHYSIQUE_JOIN_SPORTS: Record<string, number> = {
+  SSS: 74,
+  S: 54,
+  A: 42,
+  B: 32,
+  C: 20,
+  D: 10,
+  E: 4,
+};
+
+const PHYSIQUE_SPORTS_RANK: Record<string, number[]> = {
+  SSS: [18, 15, 14, 18, 17, 18],
+  S: [9, 9, 9, 15, 20, 38],
+  A: [5, 5, 6, 11, 17, 56],
+  B: [2.5, 3, 4, 8.5, 14, 68],
+  C: [0.8, 1.2, 2, 5, 11, 80],
+  D: [0.2, 0.4, 0.8, 2.6, 7, 89],
+  E: [0.1, 0.2, 0.4, 1.3, 4, 94],
+};
+
+const OUTGOING_SOCIAL = new Set(['社牛', '话痨', '自来熟']);
+const INTROVERT_SOCIAL = new Set(['社恐', '独行侠', '高冷', '闷骚']);
 
 /** Zero-sum study-effort / grit scores across all 18 equal-weight behavior_habits (sum = 0) */
 const HABIT_GRIT: Record<string, number> = {
@@ -973,29 +1214,175 @@ export function resolveHighSchoolDynamicWeights({
     return null;
   }
 
-  // 0e. Specialty -> sports meet & arts participation / placement
-  if (id === 'join_sports' && options.length === 2) {
-    if (firstResult(records, 'is_specialty') === '是' && firstResult(records, 'specialty_type') === '体育') {
-      const probs = options[0].label.trim() === '是' ? [82, 18] : [18, 82];
-      return { options: blendWeights(options, probs, 0.9, 0.05) };
+  // 0d2. Talent / physique / economy / school -> Specialty probability & type (no contradictions!)
+  if (id === 'is_specialty' && options.length === 2) {
+    const phyCode = parseTierCode(firstResult(records, 'physique'));
+    const iqCode = parseTierCode(firstResult(records, 'iq'));
+    const expCode = parseTierCode(firstResult(records, 'expression'));
+    const appCode = parseTierCode(firstResult(records, 'appearance'));
+    const econLbl = firstResult(records, 'economy');
+    const school = firstResult(records, 'high_school_level');
+    if (!phyCode && !iqCode && !expCode && !appCode && !econLbl && !school) return null;
+
+    const phyLogit: Record<string, number> = {
+      SSS: 1.15, S: 0.48, A: 0.08, B: -0.05, C: -0.18, D: -0.35, E: -0.55,
+    };
+    const isKeySchool = school === '省级重点' || school === '市级重点';
+    let logit = -2.2;
+    if (phyCode) logit += phyLogit[phyCode] ?? 0;
+    if (iqCode === 'SSS') logit += isKeySchool ? 0.95 : 0.4;
+    else if (iqCode === 'S' && school === '省级重点') logit += 0.35;
+    if (expCode === 'SSS') logit += 0.65;
+    else if (expCode === 'S') logit += 0.25;
+    else if (expCode === 'E') logit -= 0.18;
+    if (appCode === 'SSS') logit += 0.55;
+    else if (appCode === 'S') logit += 0.24;
+    else if (appCode === 'E') logit -= 0.16;
+
+    const econZ = parseLightBellZ(econLbl);
+    // Arts bootcamps correlate with family resources; sports/olympiad talent softens low-economy barrier
+    const lowCostTalent = phyCode === 'SSS' || phyCode === 'S' || iqCode === 'SSS';
+    logit += econZ * (lowCostTalent ? 0.12 : 0.26);
+    if (school === '一般水平' || school === '差点没考上') logit += 0.12;
+    else if (isKeySchool && iqCode !== 'SSS' && iqCode !== 'S') logit -= 0.12;
+
+    const pYes = clamp((1 / (1 + Math.exp(-logit))) * 100, 3, 52);
+    const probs = options[0].label.trim() === '是' ? [pYes, 100 - pYes] : [100 - pYes, pYes];
+    return {
+      options: blendWeights(options, probs, 0.94, 0.02),
+    };
+  }
+
+  if (id === 'specialty_type') {
+    const phyCode = parseTierCode(firstResult(records, 'physique'));
+    const iqCode = parseTierCode(firstResult(records, 'iq'));
+    const expCode = parseTierCode(firstResult(records, 'expression'));
+    const appCode = parseTierCode(firstResult(records, 'appearance'));
+    const memZ = parseTierZ(firstResult(records, 'memory'));
+    const econZ = parseLightBellZ(firstResult(records, 'economy'));
+    const school = firstResult(records, 'high_school_level');
+    const keyClass = firstResult(records, 'key_class');
+    const social = firstResult(records, 'social_trait');
+    const emotions = new Set(allResults(records, 'emotion_traits'));
+    if (!phyCode && !iqCode && !expCode && !appCode && !school && !social) return null;
+
+    // Hard contradiction exclusions
+    const blocked = new Set<string>();
+    if (phyCode === 'D' || phyCode === 'E') {
+      blocked.add('体育');
+      blocked.add('舞蹈');
     }
-    return null;
+    if (expCode === 'E' || (expCode === 'D' && social && INTROVERT_SOCIAL.has(social))) {
+      blocked.add('播音主持');
+    }
+    if (iqCode === 'D' || iqCode === 'E' || school === '差点没考上') {
+      blocked.add('学科竞赛');
+    }
+    const kept = options.filter((o) => !blocked.has(o.label.trim()));
+    const pool = kept.length >= 2 ? kept : options;
+
+    const phySports: Record<string, number> = { SSS: 1.8, S: 1.05, A: 0.3, B: -0.25, C: -1.0 };
+    const phyDance: Record<string, number> = { SSS: 0.75, S: 0.45, A: 0.2, B: -0.05, C: -0.65 };
+    const iqComp: Record<string, number> = { SSS: 2.35, S: 1.35, A: 0.25, B: -0.7, C: -1.5 };
+    const expHost: Record<string, number> = { SSS: 1.6, S: 0.95, A: 0.25, B: -0.15, C: -0.65, D: -1.3 };
+    const appBonus: Record<string, number> = { SSS: 0.85, S: 0.5, A: 0.2, B: 0, C: -0.25, D: -0.55, E: -0.85 };
+
+    const probs = pool.map((o) => {
+      const lbl = o.label.trim();
+      let score = 0;
+      if (lbl === '体育') {
+        score = -0.35 + (phyCode ? (phySports[phyCode] ?? 0) : 0) + (emotions.has('元气') ? 0.25 : 0);
+      } else if (lbl === '学科竞赛') {
+        score =
+          -0.95 +
+          (iqCode ? (iqComp[iqCode] ?? 0) : 0) +
+          (school === '省级重点' ? 1.1 : school === '市级重点' ? 0.45 : school === '一般水平' ? -0.9 : 0) +
+          (keyClass === '是' ? 0.5 : 0);
+      } else if (lbl === '播音主持') {
+        score =
+          -0.25 +
+          (expCode ? (expHost[expCode] ?? 0) : 0) +
+          (appCode ? (appBonus[appCode] ?? 0) * 0.75 : 0) +
+          (social && OUTGOING_SOCIAL.has(social) ? 0.5 : social && INTROVERT_SOCIAL.has(social) ? -0.85 : 0);
+      } else if (lbl === '舞蹈') {
+        score =
+          -0.15 +
+          (phyCode ? (phyDance[phyCode] ?? 0) : 0) +
+          (appCode ? (appBonus[appCode] ?? 0) * 0.85 : 0) +
+          econZ * 0.2;
+      } else if (lbl === '音乐') {
+        score =
+          (expCode ? (VIDEO_TIER_Z[expCode] ?? 0) * 0.3 : 0) +
+          memZ * 0.2 +
+          econZ * 0.3 +
+          (emotions.has('多愁善感') || emotions.has('元气') ? 0.2 : 0);
+      } else if (lbl === '美术') {
+        score = 0.05 + econZ * 0.25;
+      }
+      return o.weight * Math.exp(clamp(score, -3.5, 4.0));
+    });
+
+    return {
+      options: reweightContinuous(pool, probs, 0),
+    };
+  }
+
+  // 0e. Specialty + physique/expression -> sports meet & arts participation / placement
+  if (id === 'join_sports' && options.length === 2) {
+    const isSportsSpec =
+      firstResult(records, 'is_specialty') === '是' &&
+      firstResult(records, 'specialty_type') === '体育';
+    const phyCode = parseTierCode(firstResult(records, 'physique'));
+    if (!isSportsSpec && !phyCode) return null;
+    const traits = getStudentTraitProfile(records);
+    const social = firstResult(records, 'social_trait');
+    let pYes = isSportsSpec
+      ? phyCode === 'SSS'
+        ? 92
+        : 85
+      : (phyCode ? PHYSIQUE_JOIN_SPORTS[phyCode] : 33) ?? 33;
+    if (!isSportsSpec) {
+      if (traits.emotions.has('元气') || (social && OUTGOING_SOCIAL.has(social))) pYes += 5;
+      if (traits.habits.has('爱摆烂') || traits.habits.has('怕麻烦')) pYes -= 5;
+    }
+    pYes = clamp(pYes, 3, 94);
+    const probs = options[0].label.trim() === '是' ? [pYes, 100 - pYes] : [100 - pYes, pYes];
+    return { options: blendWeights(options, probs, 0.94, 0.02) };
   }
   if (id === 'sports_rank' && options.length === 6) {
-    if (firstResult(records, 'is_specialty') === '是' && firstResult(records, 'specialty_type') === '体育') {
-      return {
-        options: blendWeights(options, [20, 18, 16, 18, 14, 14], 0.88, 0.04),
-      };
-    }
-    return null;
+    const isSportsSpec =
+      firstResult(records, 'is_specialty') === '是' &&
+      firstResult(records, 'specialty_type') === '体育';
+    const phyCode = parseTierCode(firstResult(records, 'physique'));
+    if (!isSportsSpec && !phyCode) return null;
+    const probs = isSportsSpec
+      ? phyCode === 'SSS'
+        ? [32, 22, 16, 14, 10, 6]
+        : [22, 19, 16, 18, 13, 12]
+      : (phyCode ? PHYSIQUE_SPORTS_RANK[phyCode] : undefined);
+    if (!probs) return null;
+    return {
+      options: reweightContinuous(options, probs, 0.08),
+    };
   }
   if (id === 'join_arts' && options.length === 2) {
     const sp = firstResult(records, 'specialty_type');
-    if (firstResult(records, 'is_specialty') === '是' && sp && ARTS_SPECIALTIES.has(sp)) {
-      const probs = options[0].label.trim() === '是' ? [72, 28] : [28, 72];
-      return { options: blendWeights(options, probs, 0.9, 0.05) };
+    const isArtsSpec =
+      firstResult(records, 'is_specialty') === '是' && Boolean(sp && ARTS_SPECIALTIES.has(sp));
+    const expCode = parseTierCode(firstResult(records, 'expression'));
+    const appCode = parseTierCode(firstResult(records, 'appearance'));
+    const social = firstResult(records, 'social_trait');
+    if (!isArtsSpec && !expCode && !appCode && !social) return null;
+    let pYes = isArtsSpec ? 76 : 23;
+    if (!isArtsSpec) {
+      if (expCode) pYes += (VIDEO_TIER_Z[expCode] ?? 0) * 6;
+      if (appCode) pYes += (LIGHT_BELL_Z[appCode] ?? 0) * 4;
+      if (social && OUTGOING_SOCIAL.has(social)) pYes += 7;
+      else if (social && INTROVERT_SOCIAL.has(social)) pYes -= 7;
     }
-    return null;
+    pYes = clamp(pYes, 4, 85);
+    const probs = options[0].label.trim() === '是' ? [pYes, 100 - pYes] : [100 - pYes, pYes];
+    return { options: blendWeights(options, probs, 0.92, 0.02) };
   }
   if (id === 'arts_award' && options.length === 6) {
     const sp = firstResult(records, 'specialty_type');
@@ -1415,6 +1802,20 @@ export function resolveHighSchoolDynamicWeights({
   }
   if (id === 'repeat_admit_province') {
     return resolveAdmitProvinceWeights(options, records, ['repeat_gaokao_score']);
+  }
+
+  // 9b. Gaokao score (+ electives + specialty) -> Admitted major category
+  if (id === 'admit_major_sci') {
+    return resolveAdmitMajorSciWeights(options, records, ['gaokao_key', 'gaokao_reg']);
+  }
+  if (id === 'repeat_admit_major_sci') {
+    return resolveAdmitMajorSciWeights(options, records, ['repeat_gaokao_score']);
+  }
+  if (id === 'admit_major_arts') {
+    return resolveAdmitMajorArtsWeights(options, records, ['gaokao_key', 'gaokao_reg']);
+  }
+  if (id === 'repeat_admit_major_arts') {
+    return resolveAdmitMajorArtsWeights(options, records, ['repeat_gaokao_score']);
   }
 
   // 10. Gaokao score (+ track rank-equivalence + mock delta) -> Repeat year willingness
