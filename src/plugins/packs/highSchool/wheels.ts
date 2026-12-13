@@ -83,41 +83,45 @@ const SCORE_100_LABELS: string[] = [
 const scoreBins = (labels: string[], weights: number[]): Array<[string, number]> =>
   labels.map((lbl, i) => [lbl, weights[i]]);
 
-/** New Gaokao provincial reports: Chinese μ≈105 σ≈15, Math μ≈82 σ≈26, English μ≈96 σ≈24 (sum = 100) */
-const SCORE_CHINESE_150 = scoreBins(SCORE_150_LABELS, [1, 1, 1, 14, 21, 26, 20, 11, 4, 1]);
-const SCORE_MATH_150 = scoreBins(SCORE_150_LABELS, [2, 9, 21, 30, 14, 10, 7, 4, 2, 1]);
-const SCORE_ENGLISH_150 = scoreBins(SCORE_150_LABELS, [1, 3, 11, 26, 17, 15, 12, 8, 4, 3]);
+/** New Gaokao provincial reports (sum = 100): Chinese μ≈96 ceiling-compressed, Math μ≈82 long tail, English μ≈94 long tail */
+const SCORE_CHINESE_150 = scoreBins(SCORE_150_LABELS, [0.2, 0.8, 4.5, 23, 31, 25, 11.5, 3.4, 0.5, 0.1]);
+const SCORE_MATH_150 = scoreBins(SCORE_150_LABELS, [2, 9, 21.5, 29.5, 14, 9.8, 6.7, 4.2, 2.2, 1.1]);
+const SCORE_ENGLISH_150 = scoreBins(SCORE_150_LABELS, [1.2, 3.8, 11.5, 25.5, 17, 15, 11.5, 7.8, 4.8, 1.9]);
 
-/** Raw 100-pt electives: Phy/Chem/His pre μ≈55 σ≈17, post μ≈60 σ≈16; Bio/Geo/Pol pre μ≈61 σ≈15, post μ≈65 σ≈14 */
-const SCORE_HARD_PRE_100 = scoreBins(SCORE_100_LABELS, [2, 17, 42, 20, 12, 5, 2]);
-const SCORE_HARD_POST_100 = scoreBins(SCORE_100_LABELS, [1, 10, 39, 23, 16, 8, 3]);
-const SCORE_SOFT_PRE_100 = scoreBins(SCORE_100_LABELS, [1, 8, 38, 25, 17, 8, 3]);
-const SCORE_SOFT_POST_100 = scoreBins(SCORE_100_LABELS, [1, 4, 31, 28, 22, 10, 4]);
+/** Raw 100-pt electives (sum = 100): STEM objective-heavy vs Humanities subjective-compressed raw scores */
+const SCORE_SCI_HARD_PRE_100 = scoreBins(SCORE_100_LABELS, [2.5, 18.5, 42.5, 19.5, 11.2, 4.8, 1.0]);
+const SCORE_SCI_HARD_POST_100 = scoreBins(SCORE_100_LABELS, [1.5, 12.5, 40.5, 22.5, 15.0, 6.5, 1.5]);
+const SCORE_BIO_PRE_100 = scoreBins(SCORE_100_LABELS, [1.2, 9.8, 39.5, 25.0, 16.5, 6.8, 1.2]);
+const SCORE_BIO_POST_100 = scoreBins(SCORE_100_LABELS, [0.8, 6.5, 34.0, 27.5, 20.5, 8.8, 1.9]);
+const SCORE_HIS_PRE_100 = scoreBins(SCORE_100_LABELS, [2.0, 17.0, 48.0, 21.5, 9.2, 2.1, 0.2]);
+const SCORE_HIS_POST_100 = scoreBins(SCORE_100_LABELS, [1.2, 12.5, 46.0, 24.5, 12.2, 3.2, 0.4]);
+const SCORE_HUM_SOFT_PRE_100 = scoreBins(SCORE_100_LABELS, [1.0, 9.5, 44.5, 27.5, 14.0, 3.2, 0.3]);
+const SCORE_HUM_SOFT_POST_100 = scoreBins(SCORE_100_LABELS, [0.6, 6.2, 38.5, 30.5, 18.5, 5.1, 0.6]);
 
 const SCORE_750_LABELS: string[] = [
-  '700以上', '680', '660', '640', '620', '600', '580',
+  '700+', '700', '690', '680', '660', '640', '620', '600', '580',
   '560', '540', '520', '500', '480', '460', '440',
   '420', '400', '380', '360', '340', '320', '300以下',
 ];
 
 /**
  * Calibrated against 2024 Guangdong Gaokao score-frequency tables (720k candidates; 32% key + 68% regular mix):
- * combined >=660 ~1.8% (985 ~1.7%), >=600 ~7.4% (211 ~5.2%), >=460 ~47.6% (本科 ~45%), <310 ~8.3%.
- * Floor weight = 1 (0.5%) so extreme tail sectors stay visible & drawable.
+ * combined 700+ ~0.05%, 700 ~0.07%, 690 ~0.10%, >=660 ~1.2–1.6% (985 ~1.5%), >=600 ~7.1% (211 ~5.5%), >=460 ~48%, <310 ~7.5%.
+ * Rare tails use 0.1–0.4 (0.05%–0.2%) instead of flat integer 1 (0.5%) so extreme scores stay realistic yet drawable.
  */
-/** Regular school pool (μ≈400, σ≈76, sum = 200) */
+/** Regular school pool (μ≈392, σ≈75, sum = 200) */
 const WEIGHTS_REGULAR_750 = [
-  1, 1, 1, 1, 1, 1, 1, 2, 4, 6, 9, 12, 15, 18, 19, 20, 19, 18, 15, 12, 24,
+  0.1, 0.1, 0.1, 0.1, 0.2, 0.4, 0.7, 1.2, 2, 3.1, 5, 7, 10, 12, 15, 18, 19, 20, 19, 18, 15, 12, 22,
 ];
 
-/** Provincial + municipal key school pool (μ≈535, σ≈58, sum = 200) */
+/** Provincial + municipal key school pool (μ≈538, σ≈56, sum = 200) */
 const WEIGHTS_KEY_750 = [
-  1, 1, 3, 5, 9, 15, 20, 24, 26, 25, 23, 18, 12, 7, 4, 2, 1, 1, 1, 1, 1,
+  0.1, 0.2, 0.4, 1, 3.9, 6.8, 10.6, 15.5, 20.5, 24.5, 26.5, 25, 22, 17.5, 11.5, 6.5, 3.5, 1.8, 1, 0.5, 0.3, 0.2, 0.2,
 ];
 
-/** Repeat-year pool shifted up by ~35–45 pts over blended baseline (μ≈485, σ≈72, sum = 200) */
+/** Repeat-year pool shifted up by ~35 pts over blended baseline (μ≈480, σ≈70, sum = 200) */
 const WEIGHTS_REPEAT_750 = [
-  1, 1, 1, 2, 4, 6, 9, 13, 17, 19, 21, 21, 21, 18, 15, 11, 8, 5, 3, 2, 2,
+  0.1, 0.1, 0.2, 0.6, 1.4, 2.8, 4.8, 7, 10, 13.5, 17, 19.5, 21, 21, 20.5, 17.5, 14.5, 10.5, 7.5, 4.8, 2.8, 1.7, 1.2,
 ];
 
 const score750 = (weights: number[]): Array<[string, number]> =>
@@ -190,51 +194,51 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       '身高 cm (男)',
       'basic',
       [
-        ['155以下', 1],
+        ['155以下', 0.2],
         ['155-165', 8],
-        ['165-170', 20],
-        ['170-175', 31],
-        ['175-180', 25],
-        ['180-190', 14],
-        ['190以上', 1],
+        ['165-170', 20.3],
+        ['170-175', 31.5],
+        ['175-180', 25.5],
+        ['180-190', 14.1],
+        ['190以上', 0.4],
       ],
       {
         badge: '仅男生',
         conditions: [{ wheelId: 'gender', op: 'equals', value: '男', reason: '性别为女，跳过男生身高' }],
       },
-      '参考 WS/T 612—2018 与《柳叶刀》2020 (μ≈173.5 cm, σ≈6.2 cm，极端档保底 1%)'
+      '参考 WS/T 612—2018 与《柳叶刀》2020 (μ≈173.5 cm, σ≈6.0 cm，极端档按真实尾部收敛)'
     ),
     w(
       'height_f',
       '身高 cm (女)',
       'basic',
       [
-        ['140以下', 1],
-        ['140-150', 2],
-        ['150-160', 37],
-        ['160-170', 52],
-        ['170-180', 6],
-        ['180-190', 1],
-        ['190以上', 1],
+        ['140以下', 0.1],
+        ['140-150', 2.2],
+        ['150-160', 37.5],
+        ['160-170', 53.2],
+        ['170-180', 6.6],
+        ['180-190', 0.3],
+        ['190以上', 0.1],
       ],
       {
         badge: '仅女生',
         conditions: [{ wheelId: 'gender', op: 'equals', value: '女', reason: '性别为男，跳过女生身高' }],
       },
-      '参考 WS/T 612—2018 与《柳叶刀》2020 (μ≈161.5 cm, σ≈5.6 cm，极端档保底 1%)'
+      '参考 WS/T 612—2018 与《柳叶刀》2020 (μ≈161.5 cm, σ≈5.6 cm，180+/140- 收敛至真实极小概率)'
     ),
     w(
       'weight_m',
       '体重 kg (男)',
       'basic',
       [
-        ['50以下', 7],
+        ['50以下', 6.5],
         ['50-60', 26],
-        ['60-70', 33],
+        ['60-70', 33.5],
         ['70-80', 22],
-        ['80-90', 9],
-        ['90-100', 2],
-        ['100以上', 1],
+        ['80-90', 9.2],
+        ['90-100', 2.3],
+        ['100以上', 0.5],
       ],
       {
         badge: '仅男生',
@@ -247,13 +251,13 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       '体重 kg (女)',
       'basic',
       [
-        ['40以下', 3],
-        ['40-50', 28],
-        ['50-60', 43],
+        ['40以下', 2.5],
+        ['40-50', 28.5],
+        ['50-60', 44],
         ['60-70', 20],
-        ['70-80', 4],
-        ['80-90', 1],
-        ['90以上', 1],
+        ['70-80', 4.1],
+        ['80-90', 0.7],
+        ['90以上', 0.2],
       ],
       {
         badge: '仅女生',
@@ -276,15 +280,15 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       '家庭背景',
       'family',
       [
-        ['孤儿', 1],
+        ['孤儿', 0.4],
         ['单亲家庭', 10],
         ['重组家庭', 4],
         ['留守家庭', 9],
-        ['正常家庭', 68],
+        ['正常家庭', 68.6],
         ['弟弟妹妹众多', 8],
       ],
       { badge: '影响父母学历次数' },
-      '参考民政部孤儿统计、七人普留守儿童与 CFPS 家庭结构调研 (正常家庭 68%，孤儿保底 1%)'
+      '参考民政部孤儿统计、七人普留守儿童与 CFPS 家庭结构调研 (正常家庭 68.6%，孤儿 0.4%)'
     ),
     w(
       'parent_edu',
@@ -621,15 +625,15 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
     ),
 
     // ===== 5. 选科前成绩 =====
-    w('score_pre_math', '数学分数 (选科前)', 'scores', SCORE_MATH_150, { meta: { scoreMax: 150 } }, '参考新高考学科评价报告：μ≈82, σ≈26 (区分度最大)'),
-    w('score_pre_chinese', '语文分数 (选科前)', 'scores', SCORE_CHINESE_150, { meta: { scoreMax: 150 } }, '参考新高考学科评价报告：μ≈105, σ≈15 (高分段收敛)'),
-    w('score_pre_english', '英语分数 (选科前)', 'scores', SCORE_ENGLISH_150, { meta: { scoreMax: 150 } }, '参考新高考学科评价报告：μ≈96, σ≈24'),
-    w('score_pre_physics', '物理分数 (选科前)', 'scores', SCORE_HARD_PRE_100, { meta: { scoreMax: 100 } }, '参考新高考原始分分布：全体高一 μ≈55, σ≈17'),
-    w('score_pre_chemistry', '化学分数 (选科前)', 'scores', SCORE_HARD_PRE_100, { meta: { scoreMax: 100 } }, '参考新高考原始分分布：全体高一 μ≈55, σ≈17'),
-    w('score_pre_biology', '生物分数 (选科前)', 'scores', SCORE_SOFT_PRE_100, { meta: { scoreMax: 100 } }, '参考新高考原始分分布：全体高一 μ≈61, σ≈15'),
-    w('score_pre_history', '历史分数 (选科前)', 'scores', SCORE_HARD_PRE_100, { meta: { scoreMax: 100 } }, '参考新高考原始分分布：全体高一 μ≈55, σ≈17'),
-    w('score_pre_geography', '地理分数 (选科前)', 'scores', SCORE_SOFT_PRE_100, { meta: { scoreMax: 100 } }, '参考新高考原始分分布：全体高一 μ≈61, σ≈15'),
-    w('score_pre_politics', '政治分数 (选科前)', 'scores', SCORE_SOFT_PRE_100, { meta: { scoreMax: 100 } }, '参考新高考原始分分布：全体高一 μ≈61, σ≈15'),
+    w('score_pre_math', '数学分数 (选科前)', 'scores', SCORE_MATH_150, { meta: { scoreMax: 150 } }, '参考新高考学科评价报告：μ≈82, σ≈26 (区分度大、高分长尾，140+ 约 1.1%)'),
+    w('score_pre_chinese', '语文分数 (选科前)', 'scores', SCORE_CHINESE_150, { meta: { scoreMax: 150 } }, '参考新高考语文实测：μ≈96，主观题强天花板收敛 (120+ 约 4%，130+ 约 0.6%，140+ 约 0.1%)'),
+    w('score_pre_english', '英语分数 (选科前)', 'scores', SCORE_ENGLISH_150, { meta: { scoreMax: 150 } }, '参考新高考学科评价报告：μ≈94, σ≈24 (客观题主导、高分长尾，140+ 约 1.9%)'),
+    w('score_pre_physics', '物理分数 (选科前)', 'scores', SCORE_SCI_HARD_PRE_100, { meta: { scoreMax: 100 } }, '参考新高考原始分分布：全体高一 μ≈54, σ≈16'),
+    w('score_pre_chemistry', '化学分数 (选科前)', 'scores', SCORE_SCI_HARD_PRE_100, { meta: { scoreMax: 100 } }, '参考新高考原始分分布：全体高一 μ≈54, σ≈16'),
+    w('score_pre_biology', '生物分数 (选科前)', 'scores', SCORE_BIO_PRE_100, { meta: { scoreMax: 100 } }, '参考新高考原始分分布：全体高一 μ≈59, σ≈14'),
+    w('score_pre_history', '历史分数 (选科前)', 'scores', SCORE_HIS_PRE_100, { meta: { scoreMax: 100 } }, '参考新高考历史原始分：主观材料题压分明显 (μ≈52，80+ 约 2.3%，90+ 约 0.2%)'),
+    w('score_pre_geography', '地理分数 (选科前)', 'scores', SCORE_HUM_SOFT_PRE_100, { meta: { scoreMax: 100 } }, '参考新高考地理原始分：主观题压分收敛 (μ≈57，80+ 约 3.5%，90+ 约 0.3%)'),
+    w('score_pre_politics', '政治分数 (选科前)', 'scores', SCORE_HUM_SOFT_PRE_100, { meta: { scoreMax: 100 } }, '参考新高考政治原始分：主观题压分收敛 (μ≈57，80+ 约 3.5%，90+ 约 0.3%)'),
 
     // ===== 6. 选科分班 =====
     w(
@@ -757,11 +761,11 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
     ),
     w(
       'rep_post',
-      '选为什么课代表 (未选科目重抽)',
+      '选为什么课代表 (选科后)',
       'subjects',
       SUBJECTS_9,
       {
-        badge: '未选科目自动重抽',
+        badge: '仅已选科目',
         conditions: [
           { wheelId: 'run_rep_post', op: 'equals', value: '是', reason: '分班后未竞选课代表，已跳过' },
         ],
@@ -772,7 +776,7 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           maxRetries: 12,
         },
       },
-      '9 科等权，流水线自动过滤未选修科目'
+      '9 科等权，动态联动直接过滤未选修科目'
     ),
 
     // ===== 7. 日常作息 =====
@@ -792,22 +796,22 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
     ),
     w(
       'wakeup_time',
-      '自己起床时间 (晚于到校时间重抽)',
+      '自己起床时间',
       'routine',
       [
-        ['3:30', 1],
-        ['4:00', 1],
+        ['3:30', 0.2],
+        ['4:00', 0.4],
         ['4:30', 1],
-        ['4:50', 2],
-        ['5:10', 3],
-        ['5:30', 7],
-        ['5:50', 10],
-        ['6:10', 12],
-        ['6:30', 9],
-        ['6:50', 4],
+        ['4:50', 3.4],
+        ['5:10', 7],
+        ['5:30', 15],
+        ['5:50', 21],
+        ['6:10', 25],
+        ['6:30', 19],
+        ['6:50', 8],
       ],
       {
-        badge: '晚于到校自动重抽',
+        badge: '早于到校时间',
         rerollConstraint: {
           type: 'timeBeforeWheel',
           targetWheelId: 'school_arrive_time',
@@ -815,7 +819,7 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           maxRetries: 10,
         },
       },
-      '参考《中国国民健康睡眠白皮书》：5:30–6:30 占 76%，凌晨 3:30–4:30 保底各 2%'
+      '参考《中国国民健康睡眠白皮书》：5:30–6:30 占 80%，联动自动排除晚于到校的时间'
     ),
     w(
       'school_leave_time',
@@ -831,21 +835,21 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
     ),
     w(
       'bed_time',
-      '一般入睡时间 (早于放学时间重抽)',
+      '一般入睡时间',
       'routine',
       [
-        ['22:00', 2],
-        ['22:30', 5],
-        ['23:00', 12],
-        ['23:30', 13],
-        ['0:00', 9],
-        ['0:30', 4],
-        ['1:00', 2],
+        ['22:00', 4],
+        ['22:30', 10],
+        ['23:00', 24],
+        ['23:30', 27],
+        ['0:00', 19],
+        ['0:30', 9],
+        ['1:00', 4],
         ['1:30', 2],
         ['2:00', 1],
       ],
       {
-        badge: '早于放学自动重抽',
+        badge: '晚于放学时间',
         rerollConstraint: {
           type: 'timeAfterWheel',
           targetWheelId: 'school_leave_time',
@@ -853,7 +857,7 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           maxRetries: 10,
         },
       },
-      '参考睡眠调研 (均睡 6.5–7.2 h)：23:00–0:00 占 68%，凌晨 2:00 占 2%'
+      '参考睡眠调研 (均睡 6.5–7.2 h)：23:00–0:00 占 70%，联动自动排除早于放学的时间'
     ),
 
     // ===== 8. 校园生活 =====
@@ -1023,11 +1027,11 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       '谈过几次',
       'campus',
       [
-        ['1次', 5],
-        ['2次', 3],
-        ['3次', 2],
-        ['4次', 1],
-        ['5次及以上', 1],
+        ['1次', 62],
+        ['2次', 24],
+        ['3次', 9],
+        ['4次', 3.5],
+        ['5次及以上', 1.5],
       ],
       {
         badge: '仅谈过恋爱',
@@ -1035,7 +1039,7 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'dated', op: 'equals', value: '是', reason: '未谈过恋爱，已跳过' },
         ],
       },
-      '右偏递减分布：1–2 次占 66.7%'
+      '右偏递减分布：高中阶段 1–2 次占 86%，4 次及以上合计 5%'
     ),
     w(
       'love_outcome',
@@ -1156,8 +1160,8 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
       '受到过几次处分',
       'campus',
       [
-        ['1次', 3],
-        ['2次', 2],
+        ['1次', 6],
+        ['2次', 3],
         ['3次', 1],
       ],
       {
@@ -1166,7 +1170,7 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
           { wheelId: 'punished', op: 'equals', value: '是', reason: '未受过处分，已跳过' },
         ],
       },
-      '递减分布：1 次 50% / 2 次 33.3% / 3 次 16.7%'
+      '递减分布：1 次 60% / 2 次 30% / 3 次 10%'
     ),
     w(
       'punish_reason',
@@ -1193,15 +1197,15 @@ export function buildHighSchoolWheels(): WheelDefinition[] {
     ),
 
     // ===== 9. 选科后成绩 (仅抽主科 + 已选副科) =====
-    w('score_post_math', '数学分数 (选科后)', 'scores', SCORE_MATH_150, { meta: { scoreMax: 150 } }, '参考新高考学科评价报告：μ≈82, σ≈26'),
-    w('score_post_chinese', '语文分数 (选科后)', 'scores', SCORE_CHINESE_150, { meta: { scoreMax: 150 } }, '参考新高考学科评价报告：μ≈105, σ≈15'),
-    w('score_post_english', '英语分数 (选科后)', 'scores', SCORE_ENGLISH_150, { meta: { scoreMax: 150 } }, '参考新高考学科评价报告：μ≈96, σ≈24'),
-    w('score_post_physics', '物理原始分数 (选科后)', 'scores', SCORE_HARD_POST_100, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '物' } }], badge: '选物理触发', meta: { scoreMax: 100 } }, '选考群体原始分 μ≈60, σ≈16 (略高于选科前)'),
-    w('score_post_chemistry', '化学原始分数 (选科后)', 'scores', SCORE_HARD_POST_100, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '化' } }], badge: '选化学触发', meta: { scoreMax: 100 } }, '选考群体原始分 μ≈60, σ≈16 (略高于选科前)'),
-    w('score_post_biology', '生物原始分数 (选科后)', 'scores', SCORE_SOFT_POST_100, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '生' } }], badge: '选生物触发', meta: { scoreMax: 100 } }, '选考群体原始分 μ≈65, σ≈14 (略高于选科前)'),
-    w('score_post_history', '历史原始分数 (选科后)', 'scores', SCORE_HARD_POST_100, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '史' } }], badge: '选历史触发', meta: { scoreMax: 100 } }, '选考群体原始分 μ≈60, σ≈16 (略高于选科前)'),
-    w('score_post_geography', '地理原始分数 (选科后)', 'scores', SCORE_SOFT_POST_100, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '地' } }], badge: '选地理触发', meta: { scoreMax: 100 } }, '选考群体原始分 μ≈65, σ≈14 (略高于选科前)'),
-    w('score_post_politics', '政治原始分数 (选科后)', 'scores', SCORE_SOFT_POST_100, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '政' } }], badge: '选政治触发', meta: { scoreMax: 100 } }, '选考群体原始分 μ≈65, σ≈14 (略高于选科前)'),
+    w('score_post_math', '数学分数 (选科后)', 'scores', SCORE_MATH_150, { meta: { scoreMax: 150 } }, '参考新高考学科评价报告：μ≈82, σ≈26 (高分长尾，140+ 约 1.1%)'),
+    w('score_post_chinese', '语文分数 (选科后)', 'scores', SCORE_CHINESE_150, { meta: { scoreMax: 150 } }, '参考新高考语文实测：μ≈96，高分段强收敛 (130+ 约 0.6%，140+ 约 0.1%)'),
+    w('score_post_english', '英语分数 (选科后)', 'scores', SCORE_ENGLISH_150, { meta: { scoreMax: 150 } }, '参考新高考学科评价报告：μ≈94, σ≈24 (高分长尾，140+ 约 1.9%)'),
+    w('score_post_physics', '物理原始分数 (选科后)', 'scores', SCORE_SCI_HARD_POST_100, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '物' } }], badge: '选物理触发', meta: { scoreMax: 100 } }, '选考群体原始分 μ≈58, σ≈15 (90+ 约 1.5%)'),
+    w('score_post_chemistry', '化学原始分数 (选科后)', 'scores', SCORE_SCI_HARD_POST_100, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '化' } }], badge: '选化学触发', meta: { scoreMax: 100 } }, '选考群体原始分 μ≈58, σ≈15 (90+ 约 1.5%)'),
+    w('score_post_biology', '生物原始分数 (选科后)', 'scores', SCORE_BIO_POST_100, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '生' } }], badge: '选生物触发', meta: { scoreMax: 100 } }, '选考群体原始分 μ≈62, σ≈14 (90+ 约 1.9%)'),
+    w('score_post_history', '历史原始分数 (选科后)', 'scores', SCORE_HIS_POST_100, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '史' } }], badge: '选历史触发', meta: { scoreMax: 100 } }, '选考群体历史原始分 μ≈55，主观题强收敛 (80+ 约 3.6%，90+ 约 0.4%)'),
+    w('score_post_geography', '地理原始分数 (选科后)', 'scores', SCORE_HUM_SOFT_POST_100, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '地' } }], badge: '选地理触发', meta: { scoreMax: 100 } }, '选考群体地理原始分 μ≈60，主观题强收敛 (80+ 约 5.7%，90+ 约 0.6%)'),
+    w('score_post_politics', '政治原始分数 (选科后)', 'scores', SCORE_HUM_SOFT_POST_100, { customRules: [{ type: 'hs:requiresSubject', params: { subject: '政' } }], badge: '选政治触发', meta: { scoreMax: 100 } }, '选考群体政治原始分 μ≈60，主观题强收敛 (80+ 约 5.7%，90+ 约 0.6%)'),
 
     w(
       'regret_subject',

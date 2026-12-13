@@ -212,7 +212,7 @@ export function parseBulkOptions(
 }
 
 /**
- * Generic numeric extractor for range / threshold labels (e.g. "560", "120-130", "300以下", "700以上").
+ * Generic numeric extractor for range / threshold labels (e.g. "560", "120-130", "300以下", "700以上", "700+").
  */
 export function parseNumericLabel(label: string, maxScore = 750): number | null {
   if (!label) return null;
@@ -225,7 +225,7 @@ export function parseNumericLabel(label: string, maxScore = 750): number | null 
     const v = parseFloat(below[1]);
     return Math.max(0, v - (maxScore >= 500 ? 25 : 10));
   }
-  const above = label.match(/(\d+(?:\.\d+)?)\s*以上/);
+  const above = label.match(/(\d+(?:\.\d+)?)\s*(?:以上|\+(?!\d))/);
   if (above) {
     const v = parseFloat(above[1]);
     return Math.min(maxScore, v + (maxScore >= 500 ? 15 : 5));
