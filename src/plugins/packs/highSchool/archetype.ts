@@ -8,6 +8,7 @@ import type {
   WheelDefinition,
 } from '../../../core/types';
 import { parseNumericLabel } from '../../../core/weights';
+import { getStudentTrack } from './rules';
 
 const SUBJECT_BAR_SPECS = [
   { id: 'score_pre_math', postId: 'score_post_math', name: '数学', max: 150 },
@@ -109,6 +110,8 @@ export function computeHighSchoolArchetype(
   const firstScore = trajectory.length >= 2 ? trajectory[0].value : null;
   const lastScore = trajectory.length >= 1 ? trajectory[trajectory.length - 1].value : null;
   const delta = firstScore !== null && lastScore !== null ? lastScore - firstScore : 0;
+  const isArts = getStudentTrack(records) === 'arts';
+  const equivLast = lastScore !== null ? (isArts ? lastScore + 28 : lastScore) : null;
 
   const repeated = first('repeat_year').includes('是');
   const schoolLvl = first('high_school_level');
@@ -133,7 +136,7 @@ export function computeHighSchoolArchetype(
   if (friends === '0') tags.push('独行侠');
   else if (friends.includes('一大群')) tags.push('社交达人');
 
-  if (lastScore !== null && lastScore >= 660 && firstScore !== null && firstScore <= 560) {
+  if (equivLast !== null && equivLast >= 660 && firstScore !== null && firstScore <= (isArts ? 540 : 560)) {
     return {
       title: '大器晚成',
       subtitle: '前期蓄力，高考一鸣惊人',
@@ -155,7 +158,7 @@ export function computeHighSchoolArchetype(
       };
     }
   }
-  if (lastScore !== null && lastScore >= 675) {
+  if (equivLast !== null && equivLast >= 675) {
     return {
       title: '天选学神',
       subtitle: '清北梯队，一路高歌猛进',
@@ -182,7 +185,7 @@ export function computeHighSchoolArchetype(
       summary: `模考曾达 ${firstScore} 分，最终考出 ${lastScore} 分，人生路还长，这只是青春的一章。`,
     };
   }
-  if (lastScore !== null && lastScore >= 600) {
+  if (equivLast !== null && equivLast >= 600) {
     return {
       title: '稳健尖子生',
       subtitle: '脚踏实地，名校稳稳在握',

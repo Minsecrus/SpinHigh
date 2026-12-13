@@ -76,6 +76,42 @@ function blendWeights(
   }));
 }
 
+/**
+ * Multiplicative (Bayesian) reweighting for continuous & sequential wheels
+ * (750-pt exams, pre/post subject scores, BMI weight, wakeup/bedtime, math accuracy):
+ * - Computes `bp^baseAlpha * tp` instead of additive `(1 - mix) * bp + mix * tp`.
+ * - Completely eliminates "teleportation cliffs" (e.g. 500 -> 300以下 in one exam) caused by
+ *   additive leakage of the unconditional pool, while still respecting user base weights locally.
+ */
+function reweightContinuous(
+  options: WheelOption[],
+  targetProbs: number[],
+  baseAlpha = 0.1
+): WheelOption[] {
+  if (options.length === 0 || options.length !== targetProbs.length) return options;
+  const safeBase = options.map((o) =>
+    Number.isFinite(o.weight) && o.weight > 0 ? o.weight : 0.001
+  );
+  const baseSum = safeBase.reduce((a, b) => a + b, 0);
+  const targetSum = targetProbs.reduce((a, b) => a + Math.max(0, b), 0);
+  if (baseSum <= 0 || targetSum <= 0) return options;
+
+  const raw = options.map((_, i) => {
+    const bp = safeBase[i] / baseSum;
+    const tp = Math.max(0, targetProbs[i]) / targetSum;
+    return Math.pow(bp, baseAlpha) * tp;
+  });
+  const rawSum = raw.reduce((a, b) => a + b, 0);
+  if (rawSum <= 0) return options;
+
+  const scale = Math.max(baseSum, options.length * 4);
+  return options.map((opt, i) => {
+    const p = raw[i] / rawSum;
+    const weight = p < 1e-5 ? 0 : Math.max(0.01, Math.round(p * scale * 100) / 100);
+    return { ...opt, weight };
+  });
+}
+
 /** Quadratic upper-tail compression modeling real subjective-marking / top-end score ceilings */
 interface CeilingWarp {
   knee: number;
@@ -129,8 +165,7 @@ function blendByParsedLabel(
   maxScore: number,
   target: number,
   sd: number,
-  mix: number,
-  minFloorProb = 0.004,
+  baseAlpha = 0.12,
   ceilingWarp?: CeilingWarp
 ): WheelOption[] | null {
   const vals = options.map((o) => parseNumericLabel(o.label, maxScore));
@@ -142,7 +177,7 @@ function blendByParsedLabel(
     const z = (warpScore(v, ceilingWarp) - target) / sd;
     return Math.exp(-0.5 * z * z);
   });
-  return blendWeights(options, probs, mix, minFloorProb);
+  return reweightContinuous(options, probs, baseAlpha);
 }
 
 // ===== Shared bin edge definitions (matching wheels.ts exact bucket widths) =====
@@ -188,22 +223,30 @@ const MAINLAND_PROVINCES_31 = new Set([
   '内蒙古', '宁夏', '新疆', '西藏',
 ]);
 
-/** 700+ tier: 清北 / 华五 & ultra-top experimental programs */
+/** Convert an arts (历史类) total score to its rank-equivalent science (物理类) score */
+function toScienceEquivScore(score: number, isArts: boolean): number {
+  if (!isArts) return score;
+  if (score >= 610) return score + 30;
+  if (score >= 520) return score + 25;
+  return score + 20;
+}
+
+/** 700+ sci / 660+ arts tier: 清北 / 华五 & ultra-top experimental programs */
 const ADMIT_700_SCI: Record<string, number> = {
   北京: 58, 上海: 21, 浙江: 7.5, 安徽: 5.5, 江苏: 4.5, 广东: 2, 湖北: 1.5,
 };
 const ADMIT_700_ARTS: Record<string, number> = {
-  北京: 60, 上海: 22, 江苏: 6, 浙江: 5.5, 湖北: 3, 广东: 2, 福建: 1.5,
+  北京: 64, 上海: 22, 江苏: 6, 浙江: 5.5, 湖北: 1.5, 广东: 1,
 };
 
-/** 680 tier (670–689): C9 / 华五 / 航开济 & top 985 provinces */
+/** 680 sci (670–689) / 640–659 arts tier: C9 / 华五 / 人大 / 北师 / 南开 / 武大 / 中大 */
 const ADMIT_680_SCI: Record<string, number> = {
   北京: 34, 上海: 20, 浙江: 11, 江苏: 9.5, 安徽: 6, 湖北: 5, 广东: 4.5,
   陕西: 2.8, 天津: 2, 黑龙江: 1.8, 四川: 1.4, 湖南: 1.2, 福建: 0.8,
 };
 const ADMIT_680_ARTS: Record<string, number> = {
-  北京: 37, 上海: 21, 江苏: 10, 浙江: 9, 湖北: 6, 广东: 5.5,
-  天津: 3, 四川: 2.5, 福建: 2.5, 山东: 2, 陕西: 1.5,
+  北京: 38, 上海: 22, 江苏: 10.5, 浙江: 9.5, 湖北: 6.5, 广东: 6,
+  天津: 3.5, 福建: 2.5, 四川: 1.5,
 };
 
 /** 660 tier (650–669): all 18 provinces hosting Project 985 universities (39 total) */
@@ -245,6 +288,7 @@ function resolveAdmitProvinceWeights(
   if (score === null) return null;
 
   const isArts = getStudentTrack(records) === 'arts';
+  const equiv = toScienceEquivScore(score, isArts);
   const home = firstResult(records, 'province');
 
   let tierMap: Record<string, number>;
@@ -252,24 +296,24 @@ function resolveAdmitProvinceWeights(
   let homeMult = 1;
   let homeShare = 0;
 
-  if (score >= 690) {
+  if (equiv >= 690) {
     tierMap = isArts ? ADMIT_700_ARTS : ADMIT_700_SCI;
     hardFilter = true;
     homeMult = 1.35;
-  } else if (score >= 670) {
+  } else if (equiv >= 670) {
     tierMap = isArts ? ADMIT_680_ARTS : ADMIT_680_SCI;
     hardFilter = true;
     homeMult = 1.5;
-  } else if (score >= 650) {
+  } else if (equiv >= 650) {
     tierMap = isArts ? ADMIT_660_ARTS : ADMIT_660_SCI;
     hardFilter = true;
     homeMult = 1.8;
-  } else if (score >= 600) {
+  } else if (equiv >= 600) {
     tierMap = ADMIT_211_ALL;
-    homeMult = score >= 640 ? 2.4 : 3.2;
+    homeMult = equiv >= 640 ? 2.4 : 3.2;
   } else {
     tierMap = ADMIT_GENERAL_ALL;
-    homeShare = score >= 560 ? 0.28 : score >= 460 ? 0.38 : 0.5;
+    homeShare = equiv >= 560 ? 0.28 : equiv >= 460 ? 0.38 : 0.5;
   }
 
   const kept = hardFilter
@@ -410,7 +454,8 @@ const WARP_SCI_HARD: CeilingWarp = { knee: 82, strength: 0.4, max: 100 };
 const WARP_BIO: CeilingWarp = { knee: 83, strength: 0.4, max: 100 };
 const WARP_HISTORY: CeilingWarp = { knee: 74, strength: 0.55, max: 100 };
 const WARP_HUM_SOFT: CeilingWarp = { knee: 76, strength: 0.55, max: 100 };
-const WARP_750: CeilingWarp = { knee: 660, strength: 0.42, max: 750 };
+const WARP_750_SCI: CeilingWarp = { knee: 660, strength: 0.42, max: 750 };
+const WARP_750_ARTS: CeilingWarp = { knee: 612, strength: 0.78, max: 750 };
 
 /** Standard-normal quantile cutpoints for middle_school_grade [SSS 2%, S 10%, A 22%, B 34%, C 20%, D 8%, E 4%] */
 const MIDDLE_GRADE_EDGES = [-1.751, -1.175, -0.468, 0.412, 1.175, 2.054];
@@ -683,10 +728,14 @@ const ELECTIVE_NAME_TO_CODE: Record<string, ElectiveCode> = {
 function getSchool750Baseline(records: Record<string, SpinRecord>, isKey: boolean): number {
   const school = firstResult(records, 'high_school_level');
   const keyClass = firstResult(records, 'key_class');
+  const track = getStudentTrack(records);
   let base: number =
     (school !== null ? SCHOOL_750_BASE[school] : undefined) ?? (isKey ? 535 : 400);
   if (keyClass === '是') base += 22;
   else if (keyClass === '否') base -= 6;
+  // Real Gaokao track gap: 历史类 averages ~25–30 pts lower than 物理类 (zero-mean across 64/36 mix)
+  if (track === 'science') base += isKey ? 11 : 9;
+  else if (track === 'arts') base -= isKey ? 20 : 16;
   return base;
 }
 
@@ -741,29 +790,31 @@ function reweight750(
   options: WheelOption[],
   target: number,
   sd: number,
-  mix: number,
-  minFloorProb = 0.0002
+  baseAlpha = 0.08,
+  isArts = false
 ): WheelOption[] | null {
-  const warpedTarget = warpScore(target, WARP_750);
+  const warp = isArts ? WARP_750_ARTS : WARP_750_SCI;
+  const warpedTarget = warpScore(target, warp);
   if (options.length === SCORE_750_EDGES.length + 1) {
     const probs = cdfBinProbs(SCORE_750_EDGES, warpedTarget, sd, {
       descending: true,
       minBound: 150,
       maxBound: 750,
-      ceilingWarp: WARP_750,
+      ceilingWarp: warp,
     });
-    return blendWeights(options, probs, mix, minFloorProb);
+    return reweightContinuous(options, probs, baseAlpha);
   }
-  return blendByParsedLabel(options, 750, warpedTarget, sd, mix, minFloorProb, WARP_750);
+  return blendByParsedLabel(options, 750, warpedTarget, sd, baseAlpha, warp);
 }
 
-/** Diminish upward exam gain near the 750 ceiling so top scores stay realistic */
-function taperStageGain(prev: number, baseGain: number): number {
+/** Diminish upward exam gain near the track's realistic ceiling so top scores stay credible */
+function taperStageGain(prev: number, baseGain: number, isArts = false): number {
   if (baseGain <= 0) return baseGain;
-  if (prev >= 680) return Math.round(baseGain * 0.2);
-  if (prev >= 640) return Math.round(baseGain * 0.45);
-  if (prev >= 600) return Math.round(baseGain * 0.7);
-  if (prev >= 560) return Math.round(baseGain * 0.85);
+  const eq = toScienceEquivScore(prev, isArts);
+  if (eq >= 680) return Math.round(baseGain * 0.2);
+  if (eq >= 640) return Math.round(baseGain * 0.45);
+  if (eq >= 600) return Math.round(baseGain * 0.7);
+  if (eq >= 560) return Math.round(baseGain * 0.85);
   return baseGain;
 }
 
@@ -888,7 +939,7 @@ export function resolveHighSchoolDynamicWeights({
         return Math.exp(-0.5 * z * z);
       });
       return {
-        options: blendWeights(pool, probs, 0.88, 0.001),
+        options: reweightContinuous(pool, probs, 0.15),
       };
     }
     return null;
@@ -916,7 +967,7 @@ export function resolveHighSchoolDynamicWeights({
         return Math.exp(-0.5 * z * z);
       });
       return {
-        options: blendWeights(pool, probs, 0.86, 0.002),
+        options: reweightContinuous(pool, probs, 0.15),
       };
     }
     return null;
@@ -999,7 +1050,7 @@ export function resolveHighSchoolDynamicWeights({
     if (options.length !== edges.length + 1) return null;
     const probs = cdfBinProbs(edges, Math.log(targetKg), logSd, { logNormal: true });
     return {
-      options: blendWeights(options, probs, 0.94, 0.001),
+      options: reweightContinuous(options, probs, 0.12),
     };
   }
 
@@ -1051,7 +1102,7 @@ export function resolveHighSchoolDynamicWeights({
     if (options.length === ACCURACY_EDGES.length + 1) {
       const probs = cdfBinProbs(ACCURACY_EDGES, targetAcc, 18, { descending: true });
       return {
-        options: blendWeights(options, probs, 0.82, 0.015),
+        options: reweightContinuous(options, probs, 0.15),
       };
     }
     return null;
@@ -1083,23 +1134,21 @@ export function resolveHighSchoolDynamicWeights({
     const edges = preSpec.max === 150 ? SCORE_150_EDGES : SCORE_100_EDGES;
     const next =
       options.length === edges.length + 1
-        ? blendWeights(
+        ? reweightContinuous(
             options,
             cdfBinProbs(edges, target, effSd, {
               minBound: 0,
               maxBound: preSpec.max,
               ceilingWarp: preSpec.warp,
             }),
-            0.91,
-            0.0005
+            0.12
           )
         : blendByParsedLabel(
             options,
             preSpec.max,
             target,
             effSd,
-            0.91,
-            0.0005,
+            0.12,
             preSpec.warp
           );
     return next ? { options: next } : null;
@@ -1171,23 +1220,21 @@ export function resolveHighSchoolDynamicWeights({
     const edges = postSpec.max === 150 ? SCORE_150_EDGES : SCORE_100_EDGES;
     const next =
       options.length === edges.length + 1
-        ? blendWeights(
+        ? reweightContinuous(
             options,
             cdfBinProbs(edges, target, effSd, {
               minBound: 0,
               maxBound: postSpec.max,
               ceilingWarp: postSpec.warp,
             }),
-            0.91,
-            0.0005
+            0.1
           )
         : blendByParsedLabel(
             options,
             postSpec.max,
             target,
             effSd,
-            0.91,
-            0.0005,
+            0.1,
             postSpec.warp
           );
     return next ? { options: next } : null;
@@ -1196,6 +1243,7 @@ export function resolveHighSchoolDynamicWeights({
   // 7. Grade-2 Peak 750 score <- Post-selection 6-subject total + school/class baseline + grit/specialty
   if (id === 'g2_peak_key' || id === 'g2_peak_reg') {
     const isKey = id === 'g2_peak_key';
+    const isArts = getStudentTrack(records) === 'arts';
     const base = getSchool750Baseline(records, isKey);
     const est = estimatePostSixTotal(records);
     const traits = getStudentTraitProfile(records);
@@ -1211,9 +1259,9 @@ export function resolveHighSchoolDynamicWeights({
           : 0;
     const rawTarget =
       est !== null ? est * 0.56 + base * 0.44 : base + traits.iq * 18 + traits.mem * 10;
-    const target = clamp(rawTarget + traits.grit * 4 + specialtyShift, 240, 690);
-    const sd = (est !== null ? 54 : 64) * (0.7 + 0.3 * traits.volMult);
-    const next = reweight750(options, target, sd, est !== null ? 0.89 : 0.78, 0.0002);
+    const target = clamp(rawTarget + traits.grit * 4 + specialtyShift, 240, isArts ? 658 : 690);
+    const sd = (est !== null ? 54 : 64) * (0.7 + 0.3 * traits.volMult) * (isArts ? 0.94 : 1);
+    const next = reweight750(options, target, sd, est !== null ? 0.12 : 0.22, isArts);
     return next ? { options: next } : null;
   }
 
@@ -1227,8 +1275,7 @@ export function resolveHighSchoolDynamicWeights({
       gritWeight: number;
       phyWeight: number;
       clutchWeight: number;
-      mix: number;
-      minFloorProb: number;
+      baseAlpha: number;
     }
   > = {
     g3_mock1_key: {
@@ -1238,8 +1285,7 @@ export function resolveHighSchoolDynamicWeights({
       gritWeight: 2.8,
       phyWeight: 0.8,
       clutchWeight: 0,
-      mix: 0.94,
-      minFloorProb: 0.0002,
+      baseAlpha: 0.08,
     },
     g3_mock1_reg: {
       prior: [['g2_peak_reg', 'g2_peak_key']],
@@ -1248,8 +1294,7 @@ export function resolveHighSchoolDynamicWeights({
       gritWeight: 2.8,
       phyWeight: 0.8,
       clutchWeight: 0,
-      mix: 0.94,
-      minFloorProb: 0.0002,
+      baseAlpha: 0.08,
     },
     g3_mock2_key: {
       prior: [
@@ -1261,8 +1306,7 @@ export function resolveHighSchoolDynamicWeights({
       gritWeight: 4.8,
       phyWeight: 1.5,
       clutchWeight: 0,
-      mix: 0.95,
-      minFloorProb: 0.0002,
+      baseAlpha: 0.06,
     },
     g3_mock2_reg: {
       prior: [
@@ -1274,8 +1318,7 @@ export function resolveHighSchoolDynamicWeights({
       gritWeight: 4.8,
       phyWeight: 1.5,
       clutchWeight: 0,
-      mix: 0.95,
-      minFloorProb: 0.0002,
+      baseAlpha: 0.06,
     },
     g3_mock3_key: {
       prior: [
@@ -1288,8 +1331,7 @@ export function resolveHighSchoolDynamicWeights({
       gritWeight: 4.8,
       phyWeight: 1.5,
       clutchWeight: 0,
-      mix: 0.95,
-      minFloorProb: 0.0002,
+      baseAlpha: 0.06,
     },
     g3_mock3_reg: {
       prior: [
@@ -1302,8 +1344,7 @@ export function resolveHighSchoolDynamicWeights({
       gritWeight: 4.8,
       phyWeight: 1.5,
       clutchWeight: 0,
-      mix: 0.95,
-      minFloorProb: 0.0002,
+      baseAlpha: 0.06,
     },
     gaokao_key: {
       prior: [
@@ -1317,8 +1358,7 @@ export function resolveHighSchoolDynamicWeights({
       gritWeight: 4.2,
       phyWeight: 1.5,
       clutchWeight: 1.0,
-      mix: 0.94,
-      minFloorProb: 0.0002,
+      baseAlpha: 0.06,
     },
     gaokao_reg: {
       prior: [
@@ -1332,8 +1372,7 @@ export function resolveHighSchoolDynamicWeights({
       gritWeight: 4.2,
       phyWeight: 1.5,
       clutchWeight: 1.0,
-      mix: 0.94,
-      minFloorProb: 0.0002,
+      baseAlpha: 0.06,
     },
   };
 
@@ -1351,6 +1390,7 @@ export function resolveHighSchoolDynamicWeights({
     const avgPool = g3Scores.length > 0 ? g3Scores : scores;
     const runningAvg = avgPool.reduce((a, b) => a + b, 0) / avgPool.length;
     const isKey = id.endsWith('_key');
+    const isArts = getStudentTrack(records) === 'arts';
     const schoolBase = getSchool750Baseline(records, isKey);
     const traits = getStudentTraitProfile(records);
     const rawGain =
@@ -1358,10 +1398,14 @@ export function resolveHighSchoolDynamicWeights({
       traits.grit * chain.gritWeight +
       traits.phy * chain.phyWeight +
       traits.clutch * chain.clutchWeight;
-    const gain = taperStageGain(prev, rawGain);
-    const target = clamp(prev * 0.86 + runningAvg * 0.1 + schoolBase * 0.04 + gain, 240, 695);
-    const effSd = chain.sd * traits.volMult;
-    const next = reweight750(options, target, effSd, chain.mix, chain.minFloorProb);
+    const gain = taperStageGain(prev, rawGain, isArts);
+    const target = clamp(
+      prev * 0.86 + runningAvg * 0.1 + schoolBase * 0.04 + gain,
+      240,
+      isArts ? 662 : 695
+    );
+    const effSd = chain.sd * traits.volMult * (isArts ? 0.94 : 1);
+    const next = reweight750(options, target, effSd, chain.baseAlpha, isArts);
     return next ? { options: next } : null;
   }
 
@@ -1373,16 +1417,18 @@ export function resolveHighSchoolDynamicWeights({
     return resolveAdmitProvinceWeights(options, records, ['repeat_gaokao_score']);
   }
 
-  // 10. Gaokao score (+ mock delta) -> Repeat year willingness
+  // 10. Gaokao score (+ track rank-equivalence + mock delta) -> Repeat year willingness
   if (id === 'repeat_year' && options.length === 2) {
     const gk = getStageScore(records, ['gaokao_key', 'gaokao_reg']);
     if (gk === null) return null;
+    const isArts = getStudentTrack(records) === 'arts';
+    const eqGk = toScienceEquivScore(gk, isArts);
     let pYes = 16;
-    if (gk >= 660) pYes = 3;
-    else if (gk >= 620) pYes = 8;
-    else if (gk >= 540) pYes = 14;
-    else if (gk >= 420) pYes = 22;
-    else if (gk >= 340) pYes = 17;
+    if (eqGk >= 660) pYes = 3;
+    else if (eqGk >= 620) pYes = 8;
+    else if (eqGk >= 540) pYes = 14;
+    else if (eqGk >= 420) pYes = 22;
+    else if (eqGk >= 340) pYes = 17;
     else pYes = 12;
 
     const mocks = [
@@ -1405,17 +1451,19 @@ export function resolveHighSchoolDynamicWeights({
     };
   }
 
-  // 11. Gaokao score + grit/composure -> Repeat-year Gaokao score (diminishing gain at top end)
+  // 11. Gaokao score + track ceiling + grit/composure -> Repeat-year Gaokao score
   if (id === 'repeat_gaokao_score') {
     const gk = getStageScore(records, ['gaokao_key', 'gaokao_reg']);
     if (gk === null) return null;
+    const isArts = getStudentTrack(records) === 'arts';
+    const eqGk = toScienceEquivScore(gk, isArts);
     const traits = getStudentTraitProfile(records);
     const baseGain =
-      gk < 420 ? 45 : gk < 520 ? 38 : gk < 600 ? 28 : gk < 650 ? 18 : 8;
+      eqGk < 420 ? 45 : eqGk < 520 ? 38 : eqGk < 600 ? 28 : eqGk < 650 ? 18 : 8;
     const rawGain = baseGain + traits.grit * 7.5 + traits.clutch * 0.6 + traits.phy * 2;
-    const gain = taperStageGain(gk, rawGain);
-    const target = clamp(gk + gain, 260, 695);
-    const next = reweight750(options, target, 36 * traits.volMult, 0.9, 0.0002);
+    const gain = taperStageGain(gk, rawGain, isArts);
+    const target = clamp(gk + gain, 260, isArts ? 662 : 695);
+    const next = reweight750(options, target, 36 * traits.volMult * (isArts ? 0.94 : 1), 0.08, isArts);
     return next ? { options: next } : null;
   }
 
