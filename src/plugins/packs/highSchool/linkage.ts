@@ -719,6 +719,178 @@ const PHYSIQUE_SPORTS_RANK: Record<string, number[]> = {
 const OUTGOING_SOCIAL = new Set(['社牛', '话痨', '自来熟']);
 const INTROVERT_SOCIAL = new Set(['社恐', '独行侠', '高冷', '闷骚']);
 
+/** Standard-normal quantile cutpoints for friend_count [0:5%, 1:20%, 2:30%, 3:30%, 一大群:15%] */
+const FRIEND_COUNT_EDGES = [-1.645, -0.674, 0.126, 1.036];
+/** Standard-normal quantile cutpoints for best_friend_rel (descending: 高山流水 15% .. 狠心决裂 5%) */
+const BEST_FRIEND_EDGES = [-1.645, -0.674, 0.253, 1.036];
+
+/** Zero-sum social_trait sociability scores (sum = 0 across 9 equal-weight traits) */
+const SOCIAL_FRIEND_Z: Record<string, number> = {
+  社牛: 1.15,
+  自来熟: 0.75,
+  话痨: 0.55,
+  过度礼貌: -0.05,
+  慢热: -0.2,
+  闷骚: -0.25,
+  高冷: -0.55,
+  社恐: -0.65,
+  独行侠: -0.75,
+};
+
+/** Zero-sum social_trait dating propensity scores (sum = 0 across 9 equal-weight traits) */
+const SOCIAL_DATE_Z: Record<string, number> = {
+  社牛: 0.65,
+  自来熟: 0.48,
+  话痨: 0.25,
+  闷骚: -0.05,
+  过度礼貌: -0.1,
+  慢热: -0.15,
+  高冷: -0.25,
+  社恐: -0.4,
+  独行侠: -0.43,
+};
+
+const LOVE_COUNT_OUTCOME_SHIFT: Record<string, number> = {
+  '1次': 0.42,
+  '2次': -0.1,
+  '3次': -0.55,
+  '4次': -1.0,
+  '5次及以上': -1.35,
+};
+
+/** Ordered parent education z-scores (mean ≈ 0 under census 1/15/38/22/11/11/2%) */
+const PARENT_EDU_Z: Record<string, number> = {
+  文盲: -2.0,
+  小学: -1.1,
+  初中: -0.35,
+  高中或中专: 0.3,
+  大学专科: 0.9,
+  大学本科: 1.35,
+  研究生: 2.0,
+};
+
+const HOMETOWN_EDU_SHIFT: Record<string, number> = {
+  省会城市: 0.72,
+  普通地级市: 0.28,
+  县城城区: -0.1,
+  乡镇农村: -0.51,
+};
+
+const HOMETOWN_DIST_SHIFT: Record<string, number> = {
+  省会城市: -0.26,
+  普通地级市: -0.28,
+  县城城区: -0.4,
+  乡镇农村: 0.62,
+};
+
+const HOME_DISTANCE_RANK: Record<string, number> = {
+  '不到100m': -1.5,
+  '1km以内': -0.9,
+  '1-3km': -0.3,
+  '3-10km': 0.2,
+  '10-30km': 0.8,
+  '30km以外': 1.4,
+};
+
+/** Relative middle-school tier standing vs expected tier per high-school level (鸡头凤尾) */
+const MID_STANDING: Record<string, number> = {
+  SSS: 2.25,
+  S: 1.5,
+  A: 0.75,
+  B: 0,
+  C: -0.75,
+  D: -1.45,
+  E: -2.05,
+};
+
+const SCHOOL_EXPECTED_MID: Record<string, number> = {
+  省级重点: 1.25,
+  市级重点: 0.55,
+  次级水平: 0.02,
+  一般水平: -0.45,
+  差点没考上: -1.1,
+};
+
+const SUBJECT_NAME_TO_KEY: Record<string, string> = {
+  数学: 'math',
+  语文: 'chinese',
+  英语: 'english',
+  物理: 'physics',
+  化学: 'chemistry',
+  生物: 'biology',
+  历史: 'history',
+  地理: 'geography',
+  政治: 'politics',
+};
+
+const SUBJECT_NAME_TO_PRE_ID: Record<string, string> = {
+  数学: 'score_pre_math',
+  语文: 'score_pre_chinese',
+  英语: 'score_pre_english',
+  物理: 'score_pre_physics',
+  化学: 'score_pre_chemistry',
+  生物: 'score_pre_biology',
+  历史: 'score_pre_history',
+  地理: 'score_pre_geography',
+  政治: 'score_pre_politics',
+};
+
+const MATH_SPEED_RANK: Record<string, number> = {
+  '0': -1.9,
+  '1': -1.1,
+  '2-3': -0.4,
+  '4-5': 0.2,
+  '6-10': 0.9,
+  '10道以上': 1.6,
+};
+
+const DISLIKED_ADJUST_MAJORS = new Set([
+  '土木工程类', '环境科学与工程类', '化工类', '材料科学与工程类',
+  '矿业工程类', '水产养殖类', '林学', '农学类', '护理学',
+  '哲学类', '历史学类', '马克思主义理论类', '地质学', '测绘工程类',
+]);
+
+const DREAM_MAJORS = new Set([
+  '计算机科学与工程类', '电子信息工程类', '电气工程类', '自动化类',
+  '临床医学', '金融学类', '经济学类', '法学类',
+]);
+
+function getAveragePreScoreZ(records: Record<string, SpinRecord>): number | null {
+  let sum = 0;
+  let count = 0;
+  for (const [preId, spec] of Object.entries(SUBJECT_PRE_SPEC)) {
+    const lbl = firstResult(records, preId);
+    if (!lbl) continue;
+    const val = parseNumericLabel(lbl, spec.max);
+    if (val === null) continue;
+    sum += clamp((val - spec.mu) / Math.max(8, spec.condSd), -2.4, 2.4);
+    count++;
+  }
+  return count > 0 ? sum / count : null;
+}
+
+function getHeightWeightZ(records: Record<string, SpinRecord>): { hZ: number; bmiZ: number } | null {
+  const isMale = firstResult(records, 'gender') !== '女';
+  const hLbl = firstResult(records, isMale ? 'height_m' : 'height_f');
+  const wLbl = firstResult(records, isMale ? 'weight_m' : 'weight_f');
+  if (!hLbl && !wLbl) return null;
+  const cm = hLbl
+    ? ((isMale ? HEIGHT_M_MID[hLbl] : HEIGHT_F_MID[hLbl]) ?? parseNumericLabel(hLbl, 210))
+    : null;
+  const kg = wLbl ? parseNumericLabel(wLbl, 120) : null;
+  const hMean = isMale ? 173.5 : 161.5;
+  const hSd = isMale ? 6.0 : 5.6;
+  const hZ = cm !== null ? clamp((cm - hMean) / hSd, -2.5, 2.5) : 0;
+  let bmiZ = 0;
+  if (cm !== null && kg !== null && cm > 100) {
+    const hm = cm / 100;
+    const bmi = kg / (hm * hm);
+    const med = isMale ? 21.6 : 20.4;
+    bmiZ = clamp(Math.log(Math.max(12, bmi) / med) / 0.14, -2.5, 2.5);
+  }
+  return { hZ, bmiZ };
+}
+
 /** Zero-sum study-effort / grit scores across all 18 equal-weight behavior_habits (sum = 0) */
 const HABIT_GRIT: Record<string, number> = {
   卷王: 1.5,
@@ -1098,6 +1270,72 @@ export function resolveHighSchoolDynamicWeights({
     return null;
   }
 
+  // 0a2. Hometown -> Parent education, Family -> Economy & Family relation, Hometown -> Home distance
+  if (id === 'parent_edu') {
+    const ht = firstResult(records, 'hometown_type');
+    const shift = ht ? HOMETOWN_EDU_SHIFT[ht] : undefined;
+    if (shift === undefined) return null;
+    const probs = options.map((o) => {
+      const z = PARENT_EDU_Z[o.label.trim()] ?? 0;
+      return o.weight * Math.exp(shift * z * 0.7);
+    });
+    return { options: reweightContinuous(options, probs, 0) };
+  }
+  if (id === 'economy' && options.length === 7) {
+    const ht = firstResult(records, 'hometown_type');
+    const famBg = firstResult(records, 'family_bg');
+    const edus = allResults(records, 'parent_edu');
+    if (!ht && !famBg && edus.length === 0) return null;
+    const eduVals = edus
+      .map((e) => PARENT_EDU_Z[e])
+      .filter((v): v is number => v !== undefined);
+    const avgEduZ =
+      eduVals.length > 0 ? eduVals.reduce((a, b) => a + b, 0) / eduVals.length : 0;
+    let zEcon = avgEduZ * 0.36;
+    if (ht === '省会城市') zEcon += 0.28;
+    else if (ht === '普通地级市') zEcon += 0.1;
+    else if (ht === '县城城区') zEcon -= 0.06;
+    else if (ht === '乡镇农村') zEcon -= 0.22;
+    if (famBg === '正常家庭') zEcon += 0.08;
+    else if (famBg === '孤儿') zEcon -= 0.55;
+    else if (famBg === '单亲家庭') zEcon -= 0.22;
+    else if (famBg === '留守家庭') zEcon -= 0.24;
+    else if (famBg === '弟弟妹妹众多') zEcon -= 0.26;
+    zEcon = clamp(zEcon, -1.4, 1.4);
+    const probs = options.map((o) => {
+      const z = parseLightBellZ(o.label);
+      return o.weight * Math.exp(zEcon * z * 0.3);
+    });
+    return { options: reweightContinuous(options, probs, 0) };
+  }
+  if (id === 'family_relation' && options.length === 7) {
+    const famBg = firstResult(records, 'family_bg');
+    const econLbl = firstResult(records, 'economy');
+    if (!famBg && !econLbl) return null;
+    let zRel = parseLightBellZ(econLbl) * 0.16;
+    if (famBg === '正常家庭') zRel += 0.2;
+    else if (famBg === '重组家庭') zRel -= 0.45;
+    else if (famBg === '留守家庭') zRel -= 0.3;
+    else if (famBg === '单亲家庭') zRel -= 0.22;
+    else if (famBg === '弟弟妹妹众多') zRel -= 0.12;
+    zRel = clamp(zRel, -1.2, 1.2);
+    const probs = options.map((o) => {
+      const z = parseLightBellZ(o.label);
+      return o.weight * Math.exp(zRel * z * 0.28);
+    });
+    return { options: reweightContinuous(options, probs, 0) };
+  }
+  if (id === 'home_distance') {
+    const ht = firstResult(records, 'hometown_type');
+    const shift = ht ? HOMETOWN_DIST_SHIFT[ht] : undefined;
+    if (shift === undefined) return null;
+    const probs = options.map((o) => {
+      const r = HOME_DISTANCE_RANK[o.label.trim()] ?? 0;
+      return o.weight * Math.exp(shift * r * 0.85);
+    });
+    return { options: reweightContinuous(options, probs, 0) };
+  }
+
   // 0b. Multi-draw antonym mutual exclusion (emotion_traits & behavior_habits)
   if (id === 'emotion_traits') {
     const excluded = collectAntonyms(currentPicks, EMOTION_ANTONYMS);
@@ -1108,36 +1346,188 @@ export function resolveHighSchoolDynamicWeights({
     return excluded.length > 0 ? { options, excludeLabels: excluded } : null;
   }
 
-  // 0c. Punishment reason exclusions: day student != dorm violation, never dated != puppy love
+  // 0c. Punishment reason exclusions + trait/schedule-aligned weighting
   if (id === 'punish_reason') {
     const blocked = new Set<string>();
-    if (firstResult(records, 'boarding') === '否') {
-      blocked.add('宿舍夜聊违规');
-    }
-    if (firstResult(records, 'dated') === '否') {
-      blocked.add('早恋被抓');
-    }
-    if (blocked.size > 0) {
-      const kept = options.filter((o) => !blocked.has(o.label.trim()));
-      if (kept.length > 0 && kept.length < options.length) {
-        return { options: kept };
+    const boarding = firstResult(records, 'boarding');
+    const dated = firstResult(records, 'dated');
+    if (boarding === '否') blocked.add('宿舍夜聊违规');
+    if (dated === '否') blocked.add('早恋被抓');
+    const kept = blocked.size > 0 ? options.filter((o) => !blocked.has(o.label.trim())) : options;
+    const pool = kept.length > 0 ? kept : options;
+
+    const traits = getStudentTraitProfile(records);
+    const mgmt = firstResult(records, 'school_management');
+    const bedLbl = firstResult(records, 'bed_time');
+    const bedMin = bedLbl ? parseClockMinutes(bedLbl, true) : null;
+    const lateSleeper = bedMin !== null && bedMin >= 24 * 60 + 30;
+    const tAtt = firstResult(records, 'teacher_attitude');
+    const avgZ = getAveragePreScoreZ(records) ?? 0;
+
+    const probs = pool.map((o) => {
+      const lbl = o.label.trim();
+      let mult = 1;
+      if (lbl === '顶撞老师') {
+        if (traits.habits.has('杠精') || traits.habits.has('嘴硬') || traits.emotions.has('易怒')) mult *= 2.8;
+        if (tAtt === '刻意回避') mult *= 1.6;
+        if (traits.habits.has('老好人') || traits.habits.has('讨好型')) mult *= 0.25;
+      } else if (lbl === '课堂睡觉屡教不改') {
+        if (lateSleeper) mult *= 2.4;
+        if (traits.habits.has('爱摆烂') || traits.habits.has('摸鱼')) mult *= 2.0;
+        if (traits.habits.has('卷王')) mult *= 0.35;
+      } else if (lbl === '迟到早退过多') {
+        if (boarding === '否') mult *= 1.9;
+        if (traits.habits.has('拖延症') || traits.habits.has('慢半拍')) mult *= 2.2;
+      } else if (lbl === '早恋被抓') {
+        if (mgmt === '衡水模式' || mgmt === '纪律严苛') mult *= 2.3;
+      } else if (lbl === '抄作业被抓') {
+        if (traits.habits.has('拖延症') || traits.habits.has('爱摆烂') || traits.habits.has('摸鱼') || traits.habits.has('怕麻烦')) mult *= 2.1;
+        if (avgZ > 0.6) mult *= 0.4;
+      } else if (lbl === '打架斗殴') {
+        if (traits.emotions.has('易怒') || traits.habits.has('急性子')) mult *= 2.4;
+        if (traits.phy > 0.5) mult *= 1.6;
+        if (traits.phy < -0.6) mult *= 0.35;
+      } else if (lbl === '考试作弊') {
+        if (avgZ < -0.4 && traits.emotions.has('焦虑')) mult *= 2.0;
+        if (avgZ > 0.7) mult *= 0.3;
+      } else if (lbl === '翻墙出校') {
+        if (boarding === '是') mult *= 1.6;
+        if (mgmt === '衡水模式' || mgmt === '纪律严苛') mult *= 1.5;
       }
-    }
-    return null;
+      return o.weight * mult;
+    });
+    return { options: reweightContinuous(pool, probs, 0) };
   }
 
-  // 0c2. Post-selection subject rep: exclude unchosen electives directly (no reroll needed)
+  // 0c2. Post-selection subject rep: filter unchosen electives + favor strongest subjects!
   if (id === 'rep_post') {
     const chosen = getChosenElectives(records);
-    if (!chosen) return null;
-    const kept = options.filter((o) => {
-      const code = ELECTIVE_NAME_TO_CODE[o.label.trim()];
-      return !code || chosen.has(code);
+    const kept = chosen
+      ? options.filter((o) => {
+          const code = ELECTIVE_NAME_TO_CODE[o.label.trim()];
+          return !code || chosen.has(code);
+        })
+      : options;
+    const pool = kept.length > 0 ? kept : options;
+    let hasScore = false;
+    const probs = pool.map((o) => {
+      const preId = SUBJECT_NAME_TO_PRE_ID[o.label.trim()];
+      const spec = preId ? SUBJECT_PRE_SPEC[preId] : undefined;
+      const lbl = preId ? firstResult(records, preId) : null;
+      const val = lbl && spec ? parseNumericLabel(lbl, spec.max) : null;
+      if (val !== null && spec) {
+        hasScore = true;
+        const z = clamp((val - spec.mu) / Math.max(8, spec.condSd), -2.2, 2.4);
+        return o.weight * Math.exp(0.85 * z);
+      }
+      return o.weight;
     });
-    if (kept.length > 0 && kept.length < options.length) {
-      return { options: kept };
+    if (hasScore) {
+      return { options: reweightContinuous(pool, probs, 0) };
     }
-    return null;
+    return pool.length < options.length ? { options: pool } : null;
+  }
+
+  // 0c3. Pre-selection subject rep: gentle tilt toward talent-strong subjects
+  if (id === 'rep_pre') {
+    const traits = getStudentTraitProfile(records);
+    if (!traits.hasTalentOrHabit) return null;
+    const probs = options.map((o) => {
+      const key = SUBJECT_NAME_TO_KEY[o.label.trim()];
+      if (!key) return o.weight;
+      const tz = clamp(getSubjectTalentZ(key, traits), -2, 2);
+      return o.weight * Math.exp(0.45 * tz);
+    });
+    return { options: reweightContinuous(options, probs, 0) };
+  }
+
+  // 0c4. Cadre & subject-rep participation + role matching
+  if ((id === 'run_cadre_pre' || id === 'run_cadre_post') && options.length === 2) {
+    const social = firstResult(records, 'social_trait');
+    const eqLbl = firstResult(records, 'eq');
+    const expLbl = firstResult(records, 'expression');
+    const keyClass = firstResult(records, 'key_class');
+    const traits = getStudentTraitProfile(records);
+    if (!social && !eqLbl && !expLbl && !traits.hasTalentOrHabit) return null;
+
+    const isPost = id === 'run_cadre_post';
+    let logit = isPost ? -1.55 : -1.2;
+    logit += parseTierZ(eqLbl) * 0.34 + parseTierZ(expLbl) * 0.24 + traits.grit * 0.22;
+    if (social && OUTGOING_SOCIAL.has(social)) logit += 0.6;
+    else if (social && INTROVERT_SOCIAL.has(social)) logit -= 0.58;
+    if (keyClass === '是') logit += 0.16;
+    if (traits.habits.has('爱操心') || traits.habits.has('劳模')) logit += 0.28;
+    if (traits.habits.has('怕麻烦') || traits.habits.has('爱摆烂') || traits.habits.has('摸鱼')) logit -= 0.4;
+    if (isPost) {
+      const prevCadre = firstResult(records, 'run_cadre_pre');
+      if (prevCadre === '是') logit += 0.92;
+      else if (prevCadre === '否') logit -= 0.28;
+    }
+    const pYes = clamp((1 / (1 + Math.exp(-logit))) * 100, 3, 72);
+    const probs = options[0].label.trim() === '是' ? [pYes, 100 - pYes] : [100 - pYes, pYes];
+    return { options: blendWeights(options, probs, 0.92, 0.02) };
+  }
+
+  if (id === 'cadre' || id === 'cadre_post') {
+    const social = firstResult(records, 'social_trait');
+    const eqZ = parseTierZ(firstResult(records, 'eq'));
+    const expZ = parseTierZ(firstResult(records, 'expression'));
+    const keyClass = firstResult(records, 'key_class');
+    const traits = getStudentTraitProfile(records);
+    const avgZ = id === 'cadre_post' ? (getAveragePreScoreZ(records) ?? 0) : 0;
+    if (!social && !traits.hasTalentOrHabit && !keyClass) return null;
+
+    const probs = options.map((o) => {
+      const lbl = o.label.trim();
+      let s = 0;
+      if (lbl === '班长' || lbl === '团支书') {
+        s = eqZ * 0.45 + expZ * 0.35 + (social && OUTGOING_SOCIAL.has(social) ? 0.5 : 0) + traits.grit * 0.18;
+      } else if (lbl === '学习委员') {
+        s = traits.iq * 0.55 + traits.grit * 0.35 + (keyClass === '是' ? 0.35 : 0) + avgZ * 0.7;
+      } else if (lbl === '文体委员') {
+        s =
+          traits.phy * 0.5 +
+          (traits.specialty && ARTS_SPORTS_SPECIALTIES.has(traits.specialty) ? 1.1 : 0) +
+          (traits.emotions.has('元气') ? 0.4 : 0);
+      } else if (lbl === '纪律委员') {
+        s =
+          (traits.habits.has('强迫症') || traits.habits.has('完美主义') || traits.habits.has('爱操心') ? 0.55 : 0) +
+          (traits.emotions.has('易怒') || social === '高冷' ? 0.35 : 0);
+      } else if (lbl === '心理委员') {
+        s =
+          eqZ * 0.5 +
+          (traits.habits.has('老好人') || traits.emotions.has('松弛') || traits.emotions.has('乐观') || traits.emotions.has('多愁善感') ? 0.55 : 0);
+      } else if (lbl === '组织委员') {
+        s = (social && OUTGOING_SOCIAL.has(social) ? 0.55 : 0) + expZ * 0.25 + (traits.habits.has('爱操心') ? 0.35 : 0);
+      } else if (lbl === '卫生委员') {
+        s = (traits.habits.has('强迫症') || traits.habits.has('完美主义') || traits.habits.has('劳模') ? 0.55 : 0);
+      }
+      return o.weight * Math.exp(clamp(s, -2, 2.4));
+    });
+    return { options: reweightContinuous(options, probs, 0) };
+  }
+
+  if ((id === 'run_rep_pre' || id === 'run_rep_post') && options.length === 2) {
+    const social = firstResult(records, 'social_trait');
+    const eqLbl = firstResult(records, 'eq');
+    const traits = getStudentTraitProfile(records);
+    if (!social && !eqLbl && !traits.hasTalentOrHabit) return null;
+
+    const isPost = id === 'run_rep_post';
+    let logit = isPost ? -1.52 : -1.16;
+    logit += parseTierZ(eqLbl) * 0.2 + traits.grit * 0.26 + Math.max(traits.iq, traits.mem, traits.exp) * 0.22;
+    if (traits.habits.has('怕麻烦') || traits.habits.has('爱摆烂') || traits.habits.has('摸鱼')) logit -= 0.4;
+    if (social === '社恐' || social === '独行侠') logit -= 0.32;
+    if (isPost) {
+      const prevRep = firstResult(records, 'run_rep_pre');
+      if (prevRep === '是') logit += 0.8;
+      else if (prevRep === '否') logit -= 0.22;
+      const avgZ = getAveragePreScoreZ(records);
+      if (avgZ !== null) logit += avgZ * 0.4;
+    }
+    const pYes = clamp((1 / (1 + Math.exp(-logit))) * 100, 3, 68);
+    const probs = options[0].label.trim() === '是' ? [pYes, 100 - pYes] : [100 - pYes, pYes];
+    return { options: blendWeights(options, probs, 0.92, 0.02) };
   }
 
   // 0d. School management -> arrival & leave times (+ filtered wakeup/bedtime alignment, no reroll needed)
@@ -1349,6 +1739,31 @@ export function resolveHighSchoolDynamicWeights({
     const probs = options[0].label.trim() === '是' ? [pYes, 100 - pYes] : [100 - pYes, pYes];
     return { options: blendWeights(options, probs, 0.94, 0.02) };
   }
+  if (id === 'sports_event') {
+    const hw = getHeightWeightZ(records);
+    const traits = getStudentTraitProfile(records);
+    if (!hw && !traits.hasTalentOrHabit) return null;
+    const hZ = hw?.hZ ?? 0;
+    const bmiZ = hw?.bmiZ ?? 0;
+    const probs = options.map((o) => {
+      const lbl = o.label.trim();
+      let s = 0;
+      if (lbl === '铅球') {
+        s = bmiZ * 1.15 + hZ * 0.25 + (bmiZ < -1 ? -0.8 : 0);
+      } else if (lbl === '跳高' || lbl === '跳远') {
+        s = hZ * 0.8 - bmiZ * 0.55;
+      } else if (lbl === '100m' || lbl === '200m') {
+        s = hZ * 0.35 - Math.abs(bmiZ - 0.1) * 0.3;
+      } else if (lbl === '800m' || lbl === '1500m' || lbl === '3000m') {
+        s = -bmiZ * 0.65 + traits.phy * 0.22;
+      } else if (lbl === '400m') {
+        s = hZ * 0.2 - bmiZ * 0.35;
+      }
+      return o.weight * Math.exp(clamp(s, -2.2, 2.2));
+    });
+    return { options: reweightContinuous(options, probs, 0) };
+  }
+
   if (id === 'sports_rank' && options.length === 6) {
     const isSportsSpec =
       firstResult(records, 'is_specialty') === '是' &&
@@ -1394,20 +1809,434 @@ export function resolveHighSchoolDynamicWeights({
     return null;
   }
 
-  // 0f. Three-good student -> punishment probability (preserves ~8% marginal)
-  if (id === 'punished' && options.length === 2) {
-    const tg = firstResult(records, 'three_good');
-    if (tg === '是' || tg === '否') {
-      const pYes = tg === '是' ? 2.5 : 9.5;
-      const probs = options[0].label.trim() === '是' ? [pYes, 100 - pYes] : [100 - pYes, pYes];
-      return {
-        options: blendWeights(options, probs, 0.88, 0.015),
-      };
+  // 0e2. Personality, appearance & family -> friendships & romance (dated, love_count, love_outcome)
+  if (id === 'friend_count' && options.length === 5) {
+    const social = firstResult(records, 'social_trait');
+    const eqLbl = firstResult(records, 'eq');
+    const expLbl = firstResult(records, 'expression');
+    const appLbl = firstResult(records, 'appearance');
+    const traits = getStudentTraitProfile(records);
+    if (!social && !eqLbl && !expLbl && !appLbl && !traits.hasTalentOrHabit) return null;
+
+    let zSoc =
+      (social ? (SOCIAL_FRIEND_Z[social] ?? 0) : 0) +
+      parseTierZ(eqLbl) * 0.32 +
+      parseTierZ(expLbl) * 0.16 +
+      parseLightBellZ(appLbl) * 0.1;
+    if (traits.emotions.has('元气') || traits.emotions.has('乐观') || traits.emotions.has('松弛')) zSoc += 0.22;
+    if (
+      traits.emotions.has('抑郁') ||
+      traits.emotions.has('麻木') ||
+      traits.emotions.has('面无表情') ||
+      traits.emotions.has('易怒')
+    ) {
+      zSoc -= 0.22;
     }
-    return null;
+    if (traits.habits.has('老好人') || traits.habits.has('讨好型')) zSoc += 0.18;
+    if (traits.habits.has('杠精') || traits.habits.has('记仇')) zSoc -= 0.22;
+    zSoc = clamp(zSoc, -1.7, 1.7);
+
+    const probs = cdfBinProbs(FRIEND_COUNT_EDGES, zSoc, 0.72);
+    return {
+      options: reweightContinuous(options, probs, 0.12),
+    };
   }
 
-  // 0g. Regret subject -> change subject (preserves ~8% marginal)
+  if (id === 'best_friend_rel' && options.length === 5) {
+    const eqLbl = firstResult(records, 'eq');
+    const famRelLbl = firstResult(records, 'family_relation');
+    const social = firstResult(records, 'social_trait');
+    const fCount = firstResult(records, 'friend_count');
+    const traits = getStudentTraitProfile(records);
+    if (!eqLbl && !famRelLbl && !social && !traits.hasTalentOrHabit) return null;
+
+    let zBond = parseTierZ(eqLbl) * 0.36 + parseLightBellZ(famRelLbl) * 0.16;
+    if (
+      traits.emotions.has('乐观') ||
+      traits.emotions.has('元气') ||
+      traits.emotions.has('松弛') ||
+      traits.emotions.has('多愁善感')
+    ) {
+      zBond += 0.22;
+    }
+    if (
+      traits.emotions.has('易怒') ||
+      traits.emotions.has('麻木') ||
+      traits.emotions.has('悲观') ||
+      traits.emotions.has('面无表情')
+    ) {
+      zBond -= 0.22;
+    }
+    if (traits.habits.has('老好人') || traits.habits.has('爱操心')) zBond += 0.22;
+    if (traits.habits.has('杠精') || traits.habits.has('记仇') || traits.habits.has('嘴硬')) zBond -= 0.28;
+    if (social === '慢热' || social === '闷骚') zBond += 0.14;
+    else if (social === '社牛') zBond += 0.08;
+    else if (social === '独行侠' || social === '过度礼貌') zBond -= 0.18;
+    if (fCount === '1') zBond += 0.16;
+    zBond = clamp(zBond, -1.5, 1.5);
+
+    const probs = cdfBinProbs(BEST_FRIEND_EDGES, zBond, 0.84, { descending: true });
+    return {
+      options: reweightContinuous(options, probs, 0.12),
+    };
+  }
+
+  if (id === 'dated' && options.length === 2) {
+    const appLbl = firstResult(records, 'appearance');
+    const eqLbl = firstResult(records, 'eq');
+    const expLbl = firstResult(records, 'expression');
+    const social = firstResult(records, 'social_trait');
+    const econLbl = firstResult(records, 'economy');
+    const famRelLbl = firstResult(records, 'family_relation');
+    const hometown = firstResult(records, 'hometown_type');
+    const mgmt = firstResult(records, 'school_management');
+    const traits = getStudentTraitProfile(records);
+    if (!appLbl && !eqLbl && !social && !econLbl && !mgmt && !traits.hasTalentOrHabit) return null;
+
+    let logit =
+      -0.98 +
+      parseLightBellZ(appLbl) * 0.56 +
+      parseTierZ(eqLbl) * 0.36 +
+      parseTierZ(expLbl) * 0.18 +
+      parseLightBellZ(econLbl) * 0.14 +
+      (social ? (SOCIAL_DATE_Z[social] ?? 0) : 0);
+
+    if (traits.emotions.has('元气') || traits.emotions.has('乐观') || traits.emotions.has('多愁善感')) {
+      logit += 0.2;
+    }
+    if (traits.emotions.has('抑郁') || traits.emotions.has('麻木') || traits.emotions.has('面无表情')) {
+      logit -= 0.3;
+    }
+    if (traits.habits.has('爱摆烂') || traits.habits.has('摸鱼') || traits.habits.has('空想派')) {
+      logit += 0.14;
+    }
+    if (traits.habits.has('卷王') || traits.habits.has('劳模')) {
+      logit -= 0.32;
+    }
+    if (mgmt === '自由轻松') logit += 0.45;
+    else if (mgmt === '松紧有度') logit += 0.12;
+    else if (mgmt === '纪律严苛') logit -= 0.18;
+    else if (mgmt === '衡水模式') logit -= 0.52;
+
+    if (hometown === '省会城市') logit += 0.2;
+    else if (hometown === '普通地级市') logit += 0.06;
+    else if (hometown === '县城城区') logit -= 0.08;
+    else if (hometown === '乡镇农村') logit -= 0.16;
+
+    const famRelCode = parseTierCode(famRelLbl);
+    if (famRelCode === 'D' || famRelCode === 'E') logit += 0.18;
+
+    const pYes = clamp((1 / (1 + Math.exp(-logit))) * 100, 4, 78);
+    const probs = options[0].label.trim() === '是' ? [pYes, 100 - pYes] : [100 - pYes, pYes];
+    return {
+      options: blendWeights(options, probs, 0.94, 0.02),
+    };
+  }
+
+  if (id === 'love_count' && options.length === 5) {
+    const appLbl = firstResult(records, 'appearance');
+    const social = firstResult(records, 'social_trait');
+    const famRelCode = parseTierCode(firstResult(records, 'family_relation'));
+    const mgmt = firstResult(records, 'school_management');
+    const traits = getStudentTraitProfile(records);
+    if (!appLbl && !social && !famRelCode && !mgmt && !traits.hasTalentOrHabit) return null;
+
+    let churn = parseLightBellZ(appLbl) * 0.3;
+    if (social && OUTGOING_SOCIAL.has(social)) churn += 0.4;
+    else if (social && INTROVERT_SOCIAL.has(social)) churn -= 0.42;
+    else if (social === '慢热') churn -= 0.45;
+
+    if (
+      traits.habits.has('爱摆烂') ||
+      traits.habits.has('摸鱼') ||
+      traits.habits.has('急性子') ||
+      traits.habits.has('杠精') ||
+      traits.emotions.has('易怒')
+    ) {
+      churn += 0.32;
+    }
+    if (
+      traits.habits.has('卷王') ||
+      traits.habits.has('劳模') ||
+      traits.habits.has('完美主义') ||
+      traits.habits.has('爱操心') ||
+      traits.habits.has('老好人')
+    ) {
+      churn -= 0.36;
+    }
+    if (famRelCode === 'D' || famRelCode === 'E') churn += 0.38;
+    else if (famRelCode === 'SSS' || famRelCode === 'S') churn -= 0.28;
+    if (mgmt === '自由轻松') churn += 0.24;
+    else if (mgmt === '衡水模式' || mgmt === '纪律严苛') churn -= 0.2;
+    churn = clamp(churn, -1.6, 1.8);
+
+    const probs = options.map((o, i) => o.weight * Math.exp(churn * (i - 0.55) * 0.52));
+    return {
+      options: reweightContinuous(options, probs, 0),
+    };
+  }
+
+  if (id === 'love_outcome' && options.length === 2) {
+    const famRelLbl = firstResult(records, 'family_relation');
+    const econLbl = firstResult(records, 'economy');
+    const famBg = firstResult(records, 'family_bg');
+    const eqLbl = firstResult(records, 'eq');
+    const social = firstResult(records, 'social_trait');
+    const lCount = firstResult(records, 'love_count');
+    const traits = getStudentTraitProfile(records);
+    if (!famRelLbl && !econLbl && !eqLbl && !lCount && !traits.hasTalentOrHabit) return null;
+
+    let logit =
+      -2.62 +
+      parseLightBellZ(famRelLbl) * 0.56 +
+      parseLightBellZ(econLbl) * 0.36 +
+      parseTierZ(eqLbl) * 0.46 +
+      (lCount ? (LOVE_COUNT_OUTCOME_SHIFT[lCount] ?? 0) : 0);
+
+    if (famBg === '正常家庭') logit += 0.16;
+    else if (famBg === '孤儿' || famBg === '重组家庭' || famBg === '留守家庭') logit -= 0.22;
+
+    if (traits.emotions.has('松弛') || traits.emotions.has('乐观') || traits.emotions.has('元气')) {
+      logit += 0.26;
+    }
+    if (
+      traits.emotions.has('易怒') ||
+      traits.emotions.has('焦虑') ||
+      traits.emotions.has('抑郁') ||
+      traits.emotions.has('悲观') ||
+      traits.emotions.has('麻木')
+    ) {
+      logit -= 0.3;
+    }
+    if (
+      traits.habits.has('劳模') ||
+      traits.habits.has('老好人') ||
+      traits.habits.has('爱操心') ||
+      traits.habits.has('完美主义')
+    ) {
+      logit += 0.24;
+    }
+    if (
+      traits.habits.has('爱摆烂') ||
+      traits.habits.has('摸鱼') ||
+      traits.habits.has('杠精') ||
+      traits.habits.has('记仇') ||
+      traits.habits.has('嘴硬') ||
+      traits.habits.has('急性子')
+    ) {
+      logit -= 0.32;
+    }
+    if (social === '慢热' || social === '闷骚') logit += 0.2;
+
+    const pYes = clamp((1 / (1 + Math.exp(-logit))) * 100, 1.2, 44);
+    const probs = options[0].label.trim() === '是' ? [pYes, 100 - pYes] : [100 - pYes, pYes];
+    return {
+      options: blendWeights(options, probs, 0.94, 0.01),
+    };
+  }
+
+  // 0f. Campus academic feedback: teacher_attitude, self_study_first, math_problems_per_class, three_good, punished
+  if (id === 'teacher_attitude' && options.length === 4) {
+    const avgZ = getAveragePreScoreZ(records);
+    const keyClass = firstResult(records, 'key_class');
+    const isLeader =
+      firstResult(records, 'run_cadre_pre') === '是' ||
+      firstResult(records, 'run_cadre_post') === '是' ||
+      firstResult(records, 'run_rep_pre') === '是' ||
+      firstResult(records, 'run_rep_post') === '是';
+    const traits = getStudentTraitProfile(records);
+    const eqZ = parseTierZ(firstResult(records, 'eq'));
+    if (avgZ === null && !keyClass && !traits.hasTalentOrHabit) return null;
+
+    const z = avgZ ?? 0;
+    const goodScore =
+      z * 0.95 +
+      (keyClass === '是' ? 0.3 : 0) +
+      (isLeader ? 0.55 : 0) +
+      traits.grit * 0.3 +
+      eqZ * 0.25;
+    const badScore =
+      -z * 0.55 -
+      traits.grit * 0.45 +
+      (traits.habits.has('杠精') || traits.habits.has('嘴硬') || traits.emotions.has('易怒') ? 0.75 : 0) -
+      (isLeader ? 0.55 : 0);
+
+    const probs = options.map((o) => {
+      const lbl = o.label.trim();
+      if (lbl === '偏爱有加') return o.weight * Math.exp(clamp(goodScore * 0.85 - 0.18, -2.6, 2.2));
+      if (lbl === '重点关注') {
+        // Both top students and struggling/rebellious kids draw teacher attention
+        return o.weight * Math.exp(clamp(Math.max(goodScore * 0.38, badScore * 0.45) - 0.1, -1.2, 1.5));
+      }
+      if (lbl === '刻意回避') return o.weight * Math.exp(clamp(badScore * 0.9 - goodScore * 0.5 - 0.15, -2.5, 2.2));
+      return o.weight;
+    });
+    return { options: reweightContinuous(options, probs, 0) };
+  }
+
+  if (id === 'self_study_first') {
+    const traits = getStudentTraitProfile(records);
+    const avgZ = getAveragePreScoreZ(records);
+    if (!traits.hasTalentOrHabit && avgZ === null) return null;
+    const daydream =
+      -0.18 +
+      (traits.habits.has('空想派') ? 1.05 : 0) +
+      (traits.habits.has('爱摆烂') || traits.habits.has('摸鱼') ? 0.75 : 0) +
+      (traits.habits.has('拖延症') ? 0.4 : 0) +
+      (traits.emotions.has('多愁善感') ? 0.55 : 0) -
+      (traits.habits.has('卷王') ? 1.35 : 0) -
+      (traits.habits.has('劳模') || traits.habits.has('完美主义') ? 0.85 : 0);
+    const preZ = (preId: string) => {
+      const spec = SUBJECT_PRE_SPEC[preId];
+      const lbl = firstResult(records, preId);
+      const val = lbl && spec ? parseNumericLabel(lbl, spec.max) : null;
+      return val !== null && spec ? clamp((val - spec.mu) / Math.max(8, spec.condSd), -2, 2) : 0;
+    };
+    const elecMap = getPreElectiveZMap(records);
+    const elecVals = Object.values(elecMap).filter((v): v is number => v !== undefined);
+    const elecAvg = elecVals.length > 0 ? elecVals.reduce((a, b) => a + b, 0) / elecVals.length : 0;
+
+    const probs = options.map((o) => {
+      const lbl = o.label.trim();
+      if (lbl === '畅想未来' || lbl === '思考哲学') {
+        return o.weight * Math.exp(clamp(daydream, -2.2, 1.8));
+      }
+      if (lbl === '数学') return o.weight * Math.exp(clamp(preZ('score_pre_math') * 0.35 + traits.grit * 0.12, -1.2, 1.2));
+      if (lbl === '语文') return o.weight * Math.exp(clamp(preZ('score_pre_chinese') * 0.35, -1.2, 1.2));
+      if (lbl === '英语') return o.weight * Math.exp(clamp(preZ('score_pre_english') * 0.35, -1.2, 1.2));
+      if (lbl === '三门副科') return o.weight * Math.exp(clamp(elecAvg * 0.35 + traits.grit * 0.1, -1.2, 1.2));
+      return o.weight;
+    });
+    return { options: reweightContinuous(options, probs, 0) };
+  }
+
+  if (id === 'math_problems_per_class') {
+    const mLbl = firstResult(records, 'score_post_math') ?? firstResult(records, 'score_pre_math');
+    const mVal = mLbl ? parseNumericLabel(mLbl, 150) : null;
+    const traits = getStudentTraitProfile(records);
+    if (mVal === null && !traits.hasTalentOrHabit) return null;
+    const mZ = mVal !== null ? clamp((mVal - 82) / 24, -2.2, 2.4) : 0;
+    let speedZ = mZ * 0.82 + traits.grit * 0.25;
+    if (traits.habits.has('急性子') || traits.habits.has('卷王')) speedZ += 0.32;
+    if (traits.habits.has('慢半拍')) speedZ -= 0.42;
+    if (traits.habits.has('爱摆烂') || traits.habits.has('摸鱼')) speedZ -= 0.4;
+    speedZ = clamp(speedZ, -2.0, 2.2);
+
+    const probs = options.map((o) => {
+      const lbl = o.label.trim();
+      const rank = MATH_SPEED_RANK[lbl];
+      if (rank === undefined) return o.weight;
+      let w = o.weight * Math.exp(speedZ * rank * 0.56);
+      if (lbl === '0' && mVal !== null && mVal >= 115 && !traits.habits.has('爱摆烂') && !traits.habits.has('摸鱼')) {
+        w *= 0.12;
+      }
+      return w;
+    });
+    return { options: reweightContinuous(options, probs, 0) };
+  }
+
+  if (id === 'three_good' && options.length === 2) {
+    const avgZ = getAveragePreScoreZ(records);
+    const keyClass = firstResult(records, 'key_class');
+    const tAtt = firstResult(records, 'teacher_attitude');
+    const isLeader =
+      firstResult(records, 'run_cadre_pre') === '是' ||
+      firstResult(records, 'run_cadre_post') === '是' ||
+      firstResult(records, 'run_rep_pre') === '是' ||
+      firstResult(records, 'run_rep_post') === '是';
+    const traits = getStudentTraitProfile(records);
+    const eqZ = parseTierZ(firstResult(records, 'eq'));
+    if (avgZ === null && !keyClass && !tAtt && !traits.hasTalentOrHabit) return null;
+
+    let logit =
+      -2.16 +
+      (avgZ ?? 0) * 1.05 +
+      (keyClass === '是' ? 0.45 : 0) +
+      (isLeader ? 0.58 : 0) +
+      traits.grit * 0.34 +
+      eqZ * 0.22;
+    if (tAtt === '偏爱有加') logit += 0.85;
+    else if (tAtt === '重点关注') logit += 0.15;
+    else if (tAtt === '寻常态度') logit -= 0.15;
+    else if (tAtt === '刻意回避') logit -= 1.35;
+
+    const pYes = clamp((1 / (1 + Math.exp(-logit))) * 100, 1.5, 76);
+    const probs = options[0].label.trim() === '是' ? [pYes, 100 - pYes] : [100 - pYes, pYes];
+    return { options: blendWeights(options, probs, 0.94, 0.015) };
+  }
+
+  if (id === 'three_good_count' && options.length === 3) {
+    const avgZ = getAveragePreScoreZ(records) ?? 0;
+    const tAtt = firstResult(records, 'teacher_attitude');
+    const traits = getStudentTraitProfile(records);
+    const strength = clamp(avgZ * 0.65 + traits.grit * 0.25 + (tAtt === '偏爱有加' ? 0.55 : 0), -1.2, 2.0);
+    const probs = options.map((o, i) => o.weight * Math.exp(strength * (i - 0.6) * 0.55));
+    return { options: reweightContinuous(options, probs, 0) };
+  }
+
+  if (id === 'punished' && options.length === 2) {
+    const tg = firstResult(records, 'three_good');
+    const mgmt = firstResult(records, 'school_management');
+    const tAtt = firstResult(records, 'teacher_attitude');
+    const traits = getStudentTraitProfile(records);
+    if (!tg && !mgmt && !tAtt && !traits.hasTalentOrHabit) return null;
+
+    let logit = -2.85 - traits.grit * 0.42;
+    if (tg === '是') logit -= 1.25;
+    else if (tg === '否') logit += 0.18;
+    if (traits.habits.has('杠精') || traits.habits.has('嘴硬') || traits.emotions.has('易怒') || traits.habits.has('急性子')) {
+      logit += 0.48;
+    }
+    if (mgmt === '衡水模式') logit += 0.35;
+    else if (mgmt === '纪律严苛') logit += 0.14;
+    else if (mgmt === '自由轻松') logit -= 0.45;
+    if (tAtt === '刻意回避') logit += 0.5;
+    else if (tAtt === '偏爱有加') logit -= 0.4;
+
+    const pYes = clamp((1 / (1 + Math.exp(-logit))) * 100, 1.0, 38);
+    const probs = options[0].label.trim() === '是' ? [pYes, 100 - pYes] : [100 - pYes, pYes];
+    return { options: blendWeights(options, probs, 0.92, 0.01) };
+  }
+
+  // 0g. Post-selection elective performance -> regret_subject -> change_subject
+  if (id === 'regret_subject' && options.length === 2) {
+    const chosen = getChosenElectives(records);
+    const traits = getStudentTraitProfile(records);
+    if (!chosen && !traits.hasTalentOrHabit) return null;
+
+    let postZSum = 0;
+    let deltaSum = 0;
+    let cnt = 0;
+    if (chosen) {
+      for (const code of chosen) {
+        const postId = CODE_TO_POST_ID[code];
+        const preId = CODE_TO_PRE_ID[code];
+        const postSpec = SUBJECT_POST_SPEC[postId];
+        const postLbl = firstResult(records, postId);
+        const preLbl = firstResult(records, preId);
+        const postVal = postLbl && postSpec ? parseNumericLabel(postLbl, 100) : null;
+        const preVal = preLbl ? parseNumericLabel(preLbl, 100) : null;
+        if (postVal !== null && postSpec) {
+          postZSum += clamp((postVal - postSpec.baseMu) / 13, -2.2, 2.2);
+          if (preVal !== null) deltaSum += clamp((postVal - preVal) / 15, -2, 2);
+          cnt++;
+        }
+      }
+    }
+    const avgPostZ = cnt > 0 ? postZSum / cnt : 0;
+    const avgDelta = cnt > 0 ? deltaSum / cnt : 0;
+    let logit = -0.68 - avgPostZ * 0.78 - avgDelta * 0.55;
+    if (traits.emotions.has('焦虑') || traits.emotions.has('悲观') || traits.emotions.has('多愁善感')) {
+      logit += 0.25;
+    }
+    if (traits.emotions.has('松弛') || traits.emotions.has('乐观')) {
+      logit -= 0.22;
+    }
+    const pYes = clamp((1 / (1 + Math.exp(-logit))) * 100, 8, 78);
+    const probs = options[0].label.trim() === '是' ? [pYes, 100 - pYes] : [100 - pYes, pYes];
+    return { options: blendWeights(options, probs, 0.92, 0.03) };
+  }
+
   if (id === 'change_subject' && options.length === 2) {
     const reg = firstResult(records, 'regret_subject');
     if (reg === '是' || reg === '否') {
@@ -1476,6 +2305,21 @@ export function resolveHighSchoolDynamicWeights({
     return {
       options: blendWeights(options, probs, 0.85, 0.03),
     };
+  }
+
+  // 3b. Middle school grade relative to high school level (鸡头凤尾) -> Key class
+  if (id === 'key_class' && options.length === 2) {
+    const mg = firstResult(records, 'middle_school_grade');
+    const school = firstResult(records, 'high_school_level');
+    if (!mg && !school) return null;
+    const traits = getStudentTraitProfile(records);
+    const midScore = mg ? (MID_STANDING[mg] ?? 0) : 0;
+    const expMid = school ? (SCHOOL_EXPECTED_MID[school] ?? 0) : 0;
+    const rel = midScore - expMid + traits.iq * 0.24 + traits.grit * 0.16;
+    const logit = -1.65 + rel * 1.15;
+    const pYes = clamp((1 / (1 + Math.exp(-logit))) * 100, 3, 76);
+    const probs = options[0].label.trim() === '是' ? [pYes, 100 - pYes] : [100 - pYes, pYes];
+    return { options: blendWeights(options, probs, 0.94, 0.02) };
   }
 
   // 4. Math score -> Math accuracy
@@ -1844,7 +2688,13 @@ export function resolveHighSchoolDynamicWeights({
       else if (drop >= 20) pYes += 6;
       else if (drop <= -35) pYes -= 7;
     }
-    pYes = clamp(pYes, 2, 45);
+    const admitMajor =
+      firstResult(records, 'admit_major_sci') ?? firstResult(records, 'admit_major_arts');
+    if (admitMajor && eqGk >= 580) {
+      if (DISLIKED_ADJUST_MAJORS.has(admitMajor)) pYes += eqGk >= 640 ? 6 : 4;
+      else if (DREAM_MAJORS.has(admitMajor)) pYes -= 2;
+    }
+    pYes = clamp(pYes, 2, 48);
     const probs =
       options[0].label.trim() === '是' ? [pYes, 100 - pYes] : [100 - pYes, pYes];
     return {
