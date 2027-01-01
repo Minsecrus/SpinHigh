@@ -135,10 +135,11 @@ export function pickWeightedIndex(
   }));
   let total = candidates.reduce((s, c) => s + c.weight, 0);
   if (total <= 0) {
-    const fallbackWeights = options.map((o) => Math.max(0.01, o.weight || 1));
+    const fallbackWeights: number[] = options.map((o) => (excludeLabels?.has(o.label) ? 0 : 1));
     total = fallbackWeights.reduce((s, w) => s + w, 0);
     let r = Math.random() * total;
     for (let i = 0; i < fallbackWeights.length; i++) {
+      if (fallbackWeights[i] <= 0) continue;
       r -= fallbackWeights[i];
       if (r <= 0) return i;
     }
